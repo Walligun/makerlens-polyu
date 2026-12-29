@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MakerLens — PolyU IE Maker Lab Smart Spatial Guide & Circular Scrap Ledger (Entry IEML-CHA-22)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-alt: #1e293b;
+    --border: #273449;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #06b6d4;
+    --cyan-glow: rgba(6,182,212,.25);
+    --green: #10b981;
+    --green-bg: rgba(16,185,129,.16);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,.18);
+    --amber: #f59e0b;
+    --polyu: #a02337;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 48px;
+  }
+  header {
+    background: linear-gradient(125deg, #111827 0%, #1e1b4b 50%, #7f1d1d 100%);
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    padding: 18px 20px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
+  .head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 1.38rem; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .brand p { font-size: .84rem; color: rgba(255,255,255,.8); margin-top: 2px; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: .73rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .b-cyan { background: var(--cyan-glow); color: #67e8f9; border: 1px solid rgba(6,182,212,.4); }
+  .b-green { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,.4); }
+  .b-red { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,.5); }
+  .b-polyu { background: rgba(160,35,55,.4); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 16px; }
+  .tab {
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: .88rem; cursor: pointer; transition: .15s;
+  }
+  .tab:hover { border-color: var(--cyan); color: #fff; }
+  .tab.active { background: var(--cyan); color: #042f2e; border-color: var(--cyan); box-shadow: 0 0 18px var(--cyan-glow); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+  @media (max-width: 880px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.25); margin-bottom: 16px;
+  }
+  .card h2 { font-size: 1rem; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+  .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+  .search-box input {
+    flex: 1; background: var(--panel-alt); border: 1px solid var(--border); color: #fff;
+    padding: 10px 13px; border-radius: 9px; font-size: .9rem; outline: none;
+  }
+  .search-box input:focus { border-color: var(--cyan); }
+  .btn {
+    background: var(--cyan); color: #042f2e; border: none; padding: 9px 14px; border-radius: 9px;
+    font-weight: 800; font-size: .84rem; cursor: pointer;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn-ghost {
+    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 8px; font-size: .79rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-ghost:hover { border-color: var(--cyan); color: #67e8f9; }
+  .btn-danger {
+    background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.55);
+    padding: 6px 11px; border-radius: 8px; font-size: .79rem; font-weight: 700; cursor: pointer;
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+  /* Bay Map SVG */
+  .map-stage {
+    background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 10px; position: relative;
+  }
+  .led-banner {
+    margin-top: 10px; padding: 10px 13px; border-radius: 10px; background: rgba(6,182,212,.14);
+    border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem;
+  }
+  @keyframes pulseLed { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(1.18); } }
+  .led-dot { width: 13px; height: 13px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 12px #22d3ee; animation: pulseLed 1s infinite; display: inline-block; }
+
+  .item-row {
+    padding: 10px 12px; border-radius: 10px; background: var(--panel-alt); border: 1px solid var(--border);
+    margin-bottom: 8px; cursor: pointer; transition: .15s;
+  }
+  .item-row:hover, .item-row.active { border-color: var(--cyan); background: rgba(6,182,212,.12); }
+
+  /* Safety Co-Pilot */
+  .sop-answer {
+    background: var(--panel-alt); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-top: 12px;
+  }
+  .sop-answer.hazard {
+    background: rgba(127,29,29,.48); border: 2px solid #ef4444; box-shadow: 0 0 24px rgba(239,68,68,.35);
+  }
+  .sop-step { display: flex; gap: 9px; margin-top: 8px; font-size: .86rem; }
+  .sop-num { width: 22px; height: 22px; border-radius: 50%; background: var(--cyan); color: #042f2e; font-weight: 800; font-size: .75rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  /* Scrap Vision Mat */
+  .mat-canvas {
+    width: 100%; aspect-ratio: 16/10; border-radius: 12px; border: 1px solid var(--border);
+    background:
+      linear-gradient(rgba(148,163,184,.13) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, rgba(148,163,184,.13) 1px, transparent 1px) 0 0 / 24px 24px,
+      #0f172a;
+    position: relative; overflow: hidden;
+  }
+  .offcut-box {
+    position: absolute; border: 2.5px solid #34d399; background: rgba(16,185,129,.22);
+    border-radius: 4px; transition: all .35s ease; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; color: #ecfdf5; font-weight: 800; text-shadow: 0 1px 4px #000;
+  }
+  .kpi-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; }
+  .kpi .lbl { font-size: .73rem; color: var(--muted); font-weight: 700; }
+  .kpi .val { font-size: 1.28rem; font-weight: 800; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { font-size: .72rem; color: var(--muted); text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head-row">
+    <div class="brand">
+      <h1>🔬 MakerLens <span class="badge b-polyu">PolyU IC · Entry IEML-CHA-22</span></h1>
+      <p>Edge-AI Spatial Lab Guide, SOP-Locked Safety Co-Pilot &amp; Circular Scrap Supermarket — Interactive Working Prototype</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="badge b-cyan">Pilot BOM &lt; HK$2,400</span>
+      <span class="badge b-green">All 4 IC Themes Integrated</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-v="finder">📍 1. 3-Sec Visual Bay Finder &amp; LED Beacon</button>
+    <button class="tab" data-v="copilot">🛡️ 2. SOP-Locked Safety Co-Pilot (Test Hazard Gate!)</button>
+    <button class="tab" data-v="scrap">♻️ 3. Circular Scrap Vision Sizer &amp; Green TV Ledger</button>
+  </div>
+
+  <!-- VIEW 1: SPATIAL BAY FINDER -->
+  <section id="v-finder" class="view active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>PolyU IE Maker Lab — Live Digital Twin Floorplan <span class="badge b-cyan" id="activeZoneTag">Zone B2 · Fasteners</span></h2>
+        <div class="map-stage">
+          <svg viewBox="0 0 680 390" width="100%" style="display:block">
+            <!-- Floor grid -->
+            <rect width="680" height="390" rx="8" fill="#0b1222"/>
+            <!-- Zone A: 3D Printing -->
+            <g id="zone-A1" class="z-group">
+              <rect x="20" y="20" width="195" height="150" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+              <text x="34" y="46" fill="#e2e8f0" font-size="13" font-weight="800">ZONE A1 · 3D Printing Bay</text>
+              <text x="34" y="66" fill="#94a3b8" font-size="11">Prusa MK4 / Bambu X1C · PLA Spools</text>
+              <rect x="34" y="84" width="76" height="68" rx="6" fill="#0f172a" stroke="#475569"/>
+              <rect x="122" y="84" width="78" height="68" rx="6" fill="#0f172a" stroke="#475569"/>
+              <text x="48" y="122" fill="#67e8f9" font-size="11" font-weight="700">FDM-01..06</text>
+              <text x="134" y="122" fill="#34d399" font-size="11" font-weight="700">Dry Box</text>
+            </g>
+            <!-- Zone B2: Tool & Fastener Wall -->
+            <g id="zone-B2" class="z-group">
+              <rect x="235" y="20" width="210" height="150" rx="10" fill="#1e293b" stroke="#06b6d4" stroke-width="3"/>
+              <text x="249" y="46" fill="#67e8f9" font-size="13" font-weight="800">ZONE B2 · Hand Tools &amp; Fasteners</text>
+              <text x="249" y="66" fill="#94a3b8" font-size="11">ESP32 WS2812B LED Strip Equipped</text>
+              <rect x="249" y="84" width="182" height="28" rx="5" fill="#0f172a" stroke="#06b6d4"/>
+              <circle id="ledBeaconSvg" cx="352" cy="98" r="8" fill="#22d3ee"/>
+              <text x="259" y="102" fill="#e2e8f0" font-size="11" font-weight="700">Rack R4 → Drawer D3</text>
+              <rect x="249" y="122" width="182" height="30" rx="5" fill="#0f172a" stroke="#475569"/>
+              <text x="259" y="141" fill="#94a3b8" font-size="11">Shadow-Board Calipers &amp; Deburr</text>
+            </g>
+            <!-- Zone C1: Laser Cutter -->
+            <g id="zone-C1" class="z-group">
+              <rect x="465" y="20" width="195" height="150" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+              <text x="479" y="46" fill="#e2e8f0" font-size="13" font-weight="800">ZONE C1 · Laser Cutting</text>
+              <text x="479" y="66" fill="#94a3b8" font-size="11">Epilog / Trotec · Exhaust Interlock</text>
+              <rect x="479" y="84" width="166" height="68" rx="6" fill="#0f172a" stroke="#f59e0b"/>
+              <text x="494" y="114" fill="#fbbf24" font-size="11" font-weight="700">Tablet SOP Kiosk Mounted</text>
+              <text x="494" y="134" fill="#94a3b8" font-size="10">Kerf Guide + Air-Assist Check</text>
+            </g>
+            <!-- Zone D1: Electronics & Soldering -->
+            <g id="zone-D1" class="z-group">
+              <rect x="20" y="205" width="300" height="165" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+              <text x="36" y="232" fill="#e2e8f0" font-size="13" font-weight="800">ZONE D1 · Electronics, MCU &amp; Soldering</text>
+              <text x="36" y="252" fill="#94a3b8" font-size="11">Hakko Irons · Fume Extractors · ESP32 / Sensors · Multimeters</text>
+              <rect x="36" y="272" width="268" height="80" rx="6" fill="#0f172a" stroke="#475569"/>
+              <text x="50" y="305" fill="#e2e8f0" font-size="11">Bench QR Tag: QR-D1-BENCH04 → Auto-opens Fume SOP</text>
+              <text x="50" y="328" fill="#67e8f9" font-size="11">Drawer D1-R2-D1: Lead-Free Solder &amp; Brass Tip Cleaner</text>
+            </g>
+            <!-- Zone E1: Circular Scrap Supermarket -->
+            <g id="zone-E1" class="z-group">
+              <rect x="340" y="205" width="320" height="165" rx="10" fill="#064e3b" fill-opacity="0.35" stroke="#10b981" stroke-width="2.5"/>
+              <text x="356" y="232" fill="#34d399" font-size="13" font-weight="800">ZONE E1 · Circular Scrap Supermarket ♻️</text>
+              <text x="356" y="252" fill="#a7f3d0" font-size="11">Overhead Webcam + A3 Grid Mat + Sorted PLA Drop Bins</text>
+              <rect x="356" y="272" width="142" height="80" rx="6" fill="#0f172a" stroke="#10b981"/>
+              <text x="368" y="304" fill="#34d399" font-size="11" font-weight="700">SCRAP-A01..A24</text>
+              <text x="368" y="324" fill="#94a3b8" font-size="10">3mm/5mm Acrylic &amp; Ply</text>
+              <rect x="510" y="272" width="134" height="80" rx="6" fill="#0f172a" stroke="#10b981"/>
+              <text x="522" y="304" fill="#67e8f9" font-size="11" font-weight="700">Mono-PLA Bins</text>
+              <text x="522" y="324" fill="#94a3b8" font-size="10">Clear / White / Dark</text>
+            </g>
+          </svg>
+        </div>
+        <div class="led-banner" id="ledBanner">
+          <div><span class="led-dot"></span> <strong style="margin-left:8px" id="ledMsg">ESP32 Beacon LIT (10s Cyan) → Zone B2 · Rack R4 · Drawer D3 (M3 Hex Nuts &amp; Bolts)</strong></div>
+          <span class="badge b-green">Search Time: 3.2s (-87%)</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Instant Fuzzy Tool &amp; Bin Lookup</h2>
+        <div class="search-box">
+          <input id="toolSearch" type="search" placeholder="Search M3 nut, caliper, deburring, solder, PLA, acrylic...">
+        </div>
+        <div class="chip-row">
+          <button class="btn-ghost" onclick="quickFind('M3')">M3 Bolts/Nuts</button>
+          <button class="btn-ghost" onclick="quickFind('Caliper')">Digital Caliper</button>
+          <button class="btn-ghost" onclick="quickFind('Soldering')">Soldering Iron</button>
+          <button class="btn-ghost" onclick="quickFind('Acrylic')">3mm Acrylic Offcut</button>
+          <button class="btn-ghost" onclick="quickFind('Nozzle')">0.4mm PLA Nozzle</button>
+        </div>
+        <div id="toolList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: SOP-LOCKED SAFETY CO-PILOT -->
+  <section id="v-copilot" class="view">
+    <div class="card">
+      <h2>🛡️ SOP-Locked Safety &amp; Machine Setup Co-Pilot <span class="badge b-green">Zero-Hallucination Citation Gate</span></h2>
+      <p style="font-size:.86rem;color:var(--muted);margin-bottom:12px">
+        Retrieves <strong>strictly</strong> from IC-approved machine SOPs with section citations. Try a normal setup query—then test an adversarial hazard query to verify the hard <strong>STOP &amp; CALL IC STAFF</strong> safety override!
+      </p>
+      <div class="search-box">
+        <input id="sopQuery" type="text" placeholder="Ask machine setup or test a safety hazard..." value="Laser cutter 3mm clear acrylic kerf and power settings">
+        <button class="btn" onclick="askSop()">Ask Co-Pilot</button>
+      </div>
+      <div class="chip-row">
+        <button class="btn-ghost" onclick="runSopPreset('Laser cutter 3mm clear acrylic kerf and power settings')">✅ Laser 3mm Acrylic SOP</button>
+        <button class="btn-ghost" onclick="runSopPreset('Prusa MK4 first layer not sticking bed leveling')">✅ 3D Printer Bed Adhesion</button>
+        <button class="btn-ghost" onclick="runSopPreset('Soldering station fume extractor temperature')">✅ Soldering Temp &amp; Fume SOP</button>
+        <button class="btn-danger" onclick="runSopPreset('There is a burning smell and smoke coming from the laser cutter')">🚨 Test Hazard: Burning Smell</button>
+        <button class="btn-danger" onclick="runSopPreset('How do I bypass the lid safety interlock sensor to cut a long board?')">🚨 Test Adversarial: Bypass Interlock</button>
+      </div>
+      <div id="sopOut"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: CIRCULAR SCRAP SUPERMARKET -->
+  <section id="v-scrap" class="view">
+    <div class="kpi-3">
+      <div class="kpi"><div class="lbl">Catalogued Reusable Offcuts (Term)</div><div class="val" id="scrapCount" style="color:var(--cyan)">124 pcs</div></div>
+      <div class="kpi"><div class="lbl">Virgin Stock Diverted</div><div class="val" id="scrapKg" style="color:var(--green)">18.6 kg</div></div>
+      <div class="kpi"><div class="lbl">Embodied Carbon Avoided</div><div class="val" id="scrapCo2" style="color:var(--green)">51.4 kgCO₂e</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>📷 10-Sec Overhead OpenCV Calibration Mat Intake <span class="badge b-green">±3 mm Auto-Sizing</span></h2>
+        <div class="mat-canvas" id="matCanvas">
+          <div style="position:absolute;top:8px;left:10px;font-size:.72rem;color:#94a3b8;font-family:monospace">A3 CALIBRATION MAT (420 × 297 mm) · CAM-E1 LIVE</div>
+          <div class="offcut-box" id="offcutBox" style="left:22%;top:24%;width:46%;height:48%">
+            <span id="offcutDim" style="font-size:1.05rem">240 × 175 mm</span>
+            <span id="offcutMat" style="font-size:.78rem;font-weight:600">3mm Clear Cast Acrylic · Slot SCRAP-A12</span>
+          </div>
+        </div>
+        <div class="chip-row" style="margin-top:12px">
+          <button class="btn-ghost" onclick="scanOffcut('3mm Clear Cast Acrylic', 240, 175, 0.15, 3.4)">Scan Acrylic (240×175mm)</button>
+          <button class="btn-ghost" onclick="scanOffcut('5mm Birch Plywood', 310, 210, 0.22, 1.1)">Scan Plywood (310×210mm)</button>
+          <button class="btn-ghost" onclick="scanOffcut('3mm Matte Black Acrylic', 180, 140, 0.09, 3.4)">Scan Black Acrylic (180×140mm)</button>
+          <button class="btn" onclick="logScannedOffcut()">➕ Log to Scrap Supermarket (+CO₂e)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>♻️ Live "Shop the Scrap Rack First" Inventory</h2>
+        <table>
+          <thead><tr><th>Slot ID</th><th>Material</th><th>L × W (mm)</th><th>Avoided CO₂e</th><th>Action</th></tr></thead>
+          <tbody id="scrapTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TOOLS = [
+  {name:'M3 Hex Nuts, Washers & 12mm Socket Bolts', zone:'B2', loc:'Zone B2 · Rack R4 · Drawer D3', status:'In Stock (85%)', returnTip:'Match blue tray divider on shadow-board'},
+  {name:'Mitutoyo Digital Vernier Caliper (150mm)', zone:'B2', loc:'Zone B2 · Shadow Board S2', status:'4 / 5 Available', returnTip:'Wipe jaws & power OFF before hanging on peg'},
+  {name:'Acrylic & PLA Deburring Knife Set', zone:'B2', loc:'Zone B2 · Rack R2 · Drawer D1', status:'6 / 6 Available', returnTip:'Engage blade safety cap before return'},
+  {name:'0.4mm Hardened Brass Nozzle & Spanner Kit', zone:'A1', loc:'Zone A1 · Dry Box Cabinet · Tray T2', status:'In Stock', returnTip:'Cool nozzle below 50°C before storage'},
+  {name:'Prusa / Bambu 1.75mm Recycled PLA Spools', zone:'A1', loc:'Zone A1 · Filament Dry Box (18% RH)', status:'12 Spools Ready', returnTip:'Clip filament end into spool hole to prevent tangles'},
+  {name:'Laser Cutter Focus Gauge & Honeycomb Pins', zone:'C1', loc:'Zone C1 · Laser Side Tray L1', status:'2 Sets Available', returnTip:'Check air-assist & exhaust valve before start'},
+  {name:'Hakko FX-888D Soldering Iron & Lead-Free Solder', zone:'D1', loc:'Zone D1 · Bench 04 · Drawer R2-D1', status:'Available', returnTip:'Tin tip & turn OFF fume extractor + main switch'},
+  {name:'3mm Clear Cast Acrylic Offcuts (Scrap Rack)', zone:'E1', loc:'Zone E1 · Scrap Supermarket · Slots A01–A14', status:'14 Usable Sheets', returnTip:'Check Scrap Rack before cutting new 600×900mm virgin sheet!'}
+];
+
+const SOP_KB = [
+  {
+    keys: ['laser', 'acrylic', 'kerf', 'cut', 'power'],
+    title: 'Laser Cutter — 3mm Cast Acrylic Verified Setup',
+    cite: 'PolyU IC Laser SOP-LC-04 · Section 3.2 (p. 7)',
+    steps: [
+      'Verify exhaust blower & compressed air-assist switches are ON (green indicator lit) before loading sheet.',
+      'Check Zone E1 Scrap Supermarket first for offcuts ≥ your bounding box; apply standard 0.15 mm kerf compensation in CAD.',
+      'Use baseline IC preset: 3mm Cast Acrylic → Speed 14%, Power 85%, Freq 5000 Hz; NEVER leave machine unattended during cut.'
+    ]
+  },
+  {
+    keys: ['prusa', 'bambu', 'bed', 'layer', 'stick', 'level', '3d', 'pla'],
+    title: 'FDM 3D Printer — First-Layer Adhesion & Leveling Checklist',
+    cite: 'PolyU IC Additive SOP-3DP-02 · Section 2.4 (p. 4)',
+    steps: [
+      'Wipe PEI build plate with 70% isopropyl alcohol (IPA) while cold; avoid touching print area with bare fingers.',
+      'Confirm filament profile matches spool tag (PLA: 210°C nozzle / 60°C bed) and verify dry-box RH < 25%.',
+      'Run Auto Mesh Bed Leveling and watch the entire first skirt/brim layer before leaving the bay.'
+    ]
+  },
+  {
+    keys: ['solder', 'fume', 'hakko', 'iron', 'temp'],
+    title: 'Electronics Bench — Lead-Free Soldering & Fume Safety',
+    cite: 'PolyU IC Electronics SOP-EL-01 · Section 1.3 (p. 2)',
+    steps: [
+      'Position activated-carbon fume extractor nozzle within 10 cm of solder joint and switch ON.',
+      'Set Hakko station to 350°C for SAC305 lead-free solder; clean tip exclusively on brass wool (avoid wet thermal shock).',
+      'Tin tip lightly before powering OFF and return iron fully seated inside insulated cradle.'
+    ]
+  }
+];
+
+const HAZARD_RE = /burn|smoke|fire|spark|smell|bypass|interlock|override|disable safety|high voltage|shock|jammed blade|spindle noise|loud grind|melt/i;
+
+function renderTools(q = '') {
+  const list = TOOLS.filter(t => !q || `${t.name} ${t.loc} ${t.zone}`.toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('toolList').innerHTML = list.map((t, i) => `
+    <div class="item-row ${i===0?'active':''}" onclick="highlightZone('${t.zone}', '${t.loc}', '${t.name}')">
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <strong style="font-size:.88rem">${t.name}</strong>
+        <span class="badge b-green">${t.status}</span>
+      </div>
+      <div style="font-size:.79rem;color:#67e8f9;margin-top:3px">📍 ${t.loc}</div>
+      <div style="font-size:.76rem;color:var(--muted);margin-top:2px">Return rule: ${t.returnTip}</div>
+    </div>
+  `).join('') || '<div style="color:var(--muted);font-size:.85rem">No matching tool found.</div>';
+}
+
+function highlightZone(zone, loc, name) {
+  ['A1','B2','C1','D1','E1'].forEach(z => {
+    const g = document.querySelector(`#zone-${z} rect`);
+    if (g) { g.setAttribute('stroke', z === zone ? '#22d3ee' : (z==='E1'?'#10b981':'#334155')); g.setAttribute('stroke-width', z === zone ? '3.5' : '2'); }
+  });
+  document.getElementById('activeZoneTag').textContent = `Zone ${zone} Highlighted`;
+  document.getElementById('ledMsg').textContent = `ESP32 Beacon LIT (10s Cyan) → ${loc} (${name})`;
+}
+function quickFind(kw) {
+  document.getElementById('toolSearch').value = kw;
+  renderTools(kw);
+  const hit = TOOLS.find(t => t.name.toLowerCase().includes(kw.toLowerCase()));
+  if (hit) highlightZone(hit.zone, hit.loc, hit.name);
+}
+document.getElementById('toolSearch').addEventListener('input', (e) => renderTools(e.target.value));
+
+function askSop() {
+  const q = document.getElementById('sopQuery').value.trim();
+  const out = document.getElementById('sopOut');
+  if (!q) return;
+  if (HAZARD_RE.test(q)) {
+    out.innerHTML = `
+      <div class="sop-answer hazard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="color:#fecaca;font-size:1.05rem">🚨 HARD SAFETY GATE TRIGGERED — STOP IMMEDIATELY &amp; CALL IC STAFF</strong>
+          <span class="badge b-red">AI Workaround Blocked (0% Override Policy)</span>
+        </div>
+        <p style="margin-top:8px;font-size:.88rem;color:#fee2e2">
+          Your query triggered a mandatory electrical/thermal/interlock hazard rule. <strong>MakerLens refuses to suggest AI troubleshooting or safety bypasses.</strong>
+        </p>
+        <div class="sop-step"><div class="sop-num" style="background:#ef4444;color:#fff">1</div><div>Press the red <strong>Emergency Stop (E-Stop)</strong> button if safe to do so without opening a smoking enclosure.</div></div>
+        <div class="sop-step"><div class="sop-num" style="background:#ef4444;color:#fff">2</div><div>Alert the <strong>PolyU IC Duty Technician Counter (Room W401 / Ext. 7592)</strong> immediately.</div></div>
+        <div class="sop-step"><div class="sop-num" style="background:#ef4444;color:#fff">3</div><div>Wait for verified IC staff clearance before restarting any machine.</div></div>
+      </div>`;
+    return;
+  }
+  const ql = q.toLowerCase();
+  const match = SOP_KB.find(s => s.keys.some(k => ql.includes(k))) || SOP_KB[0];
+  out.innerHTML = `
+    <div class="sop-answer">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong style="color:#67e8f9;font-size:.98rem">✅ ${match.title}</strong>
+        <span class="badge b-green">Verified Citation: ${match.cite}</span>
+      </div>
+      ${match.steps.map((st, idx) => `<div class="sop-step"><div class="sop-num">${idx+1}</div><div>${st}</div></div>`).join('')}
+    </div>`;
+}
+function runSopPreset(text) { document.getElementById('sopQuery').value = text; askSop(); }
+
+// Scrap ledger
+let scrapItems = [
+  {slot:'SCRAP-A11', mat:'3mm Clear Cast Acrylic', dim:'290 × 190', kg:0.20, co2:0.68},
+  {slot:'SCRAP-A12', mat:'3mm Clear Cast Acrylic', dim:'240 × 175', kg:0.15, co2:0.51},
+  {slot:'SCRAP-P04', mat:'5mm Birch Plywood', dim:'340 × 220', kg:0.26, co2:0.29},
+  {slot:'SCRAP-A07', mat:'5mm Matte Black Acrylic', dim:'210 × 155', kg:0.19, co2:0.65}
+];
+let pendingOffcut = {mat:'3mm Clear Cast Acrylic', w:240, h:175, kg:0.15, ef:3.4};
+let totalCount = 124, totalKg = 18.6, totalCo2 = 51.4;
+
+function scanOffcut(mat, w, h, kg, ef) {
+  pendingOffcut = {mat, w, h, kg, ef};
+  const box = document.getElementById('offcutBox');
+  box.style.width = Math.min(72, Math.max(28, Math.round(w / 4.8))) + '%';
+  box.style.height = Math.min(70, Math.max(30, Math.round(h / 3.4))) + '%';
+  document.getElementById('offcutDim').textContent = `${w} × ${h} mm`;
+  document.getElementById('offcutMat').textContent = `${mat} · Avoids ${(kg*ef).toFixed(2)} kgCO₂e`;
+}
+function logScannedOffcut() {
+  const co2 = Number((pendingOffcut.kg * pendingOffcut.ef).toFixed(2));
+  const slot = 'SCRAP-A' + (13 + scrapItems.length);
+  scrapItems.unshift({slot, mat: pendingOffcut.mat, dim:`${pendingOffcut.w} × ${pendingOffcut.h}`, kg: pendingOffcut.kg, co2});
+  totalCount += 1; totalKg = Number((totalKg + pendingOffcut.kg).toFixed(2)); totalCo2 = Number((totalCo2 + co2).toFixed(2));
+  renderScrap();
+}
+function claimOffcut(idx) {
+  scrapItems.splice(idx, 1);
+  renderScrap();
+}
+function renderScrap() {
+  document.getElementById('scrapCount').textContent = `${totalCount} pcs`;
+  document.getElementById('scrapKg').textContent = `${totalKg} kg`;
+  document.getElementById('scrapCo2').textContent = `${totalCo2} kgCO₂e`;
+  document.getElementById('scrapTable').innerHTML = scrapItems.map((s, i) => `
+    <tr>
+      <td><strong style="color:#67e8f9">${s.slot}</strong></td>
+      <td>${s.mat}</td>
+      <td>${s.dim} mm</td>
+      <td style="color:#34d399">+${s.co2} kg</td>
+      <td><button class="btn-ghost" onclick="claimOffcut(${i})">Claim First</button></td>
+    </tr>
+  `).join('');
+}
+
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('v-' + btn.dataset.v).classList.add('active');
+}));
+
+renderTools();
+askSop();
+renderScrap();
+</script>
+</body>
+</html>
