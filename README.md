@@ -1,5 +1,7 @@
 # MakerLens v2.0 — PolyU IE Maker Lab Edge-CV, Spatial Guide & Circular Scrap Ledger (Entry IEML-CHA-22)
 
+![MakerLens — Precision Laser-Cutter Optical Offcut CV & Circular Scrap Ledger](assets/makerlens_nb3_2k_hero.jpg)
+
 **Live Interactive PWA Prototype:** https://walligun.github.io/makerlens-polyu/
 
 Built by **Cheung Pak Wai (`24091035D`)**, BSc (Hons) in Building & Real Estate (Surveying), Year 3, The Hong Kong Polytechnic University, for the **PolyU Industrial Centre (IC) IE Maker Lab Solutions Challenge 2026/27**.
