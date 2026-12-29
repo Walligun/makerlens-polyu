@@ -1,0 +1,20 @@
+{
+  "name": "MakerLens v2.0 — PolyU IC IE Maker Lab Companion",
+  "short_name": "MakerLens",
+  "description": "Zero-app-download Edge-AI Spatial Bay Finder, SOP-Locked Safety Co-Pilot & Pixel-CV Circular Scrap Ledger for PolyU Industrial Centre (Entry IEML-CHA-22).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#06b6d4",
+  "categories": ["education", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
