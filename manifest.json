@@ -1,7 +1,7 @@
 {
-  "name": "MakerLens v2.0 — PolyU IC IE Maker Lab Companion",
+  "name": "MakerLens v3.0 — PolyU IC IE Maker Lab Companion",
   "short_name": "MakerLens",
-  "description": "Zero-app-download Edge-AI Spatial Bay Finder, SOP-Locked Safety Co-Pilot & Pixel-CV Circular Scrap Ledger for PolyU Industrial Centre (Entry IEML-CHA-22).",
+  "description": "Zero-dependency offline-first Edge-CV Offcut Sizer (Live Webcam Otsu), 2D Multi-Part Guillotine Nesting, Pure-JS Scannable Bench QR Stickers, Spatial LED Beacon & SOP Safety Co-Pilot for PolyU Industrial Centre (Entry IEML-CHA-22).",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

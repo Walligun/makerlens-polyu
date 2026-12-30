@@ -1,16 +1,19 @@
 /**
- * MakerLens v2.0 — Offline-First PWA Service Worker
+ * MakerLens v3.0 — Offline-First PWA Service Worker
  * PolyU Industrial Centre (IC) IE Maker Lab Solutions Challenge 2026/27 (Entry IEML-CHA-22)
  *
  * Ensures bench tablets & student smartphones in PolyU IC basement bays retain instant
- * access to tool locations, machine SOP safety gates, and CV offcut sizing during Wi-Fi drops.
+ * access to tool locations, machine SOP safety gates, CV offcut sizing, 2D multi-part
+ * guillotine nesting, and scannable bench QR deep-links during Wi-Fi drops.
  */
-const CACHE_NAME = 'makerlens-polyu-v2.0.0';
+const CACHE_NAME = 'makerlens-v3';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './js/nesting-and-qr.js',
+  './assets/makerlens_nb3_2k_hero.jpg',
   './hardware/esp32_led_beacon.ino',
   './hardware/raspi_opencv_kiosk.py'
 ];
@@ -42,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first with background refresh; ignoreSearch supports bench QR deep-links (?tab=copilot&q=laser)
+  // Cache-first with background refresh; ignoreSearch supports bench QR deep-links (?tab=copilot&zone=A1)
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cachedResponse) => {
       const networkFetch = fetch(req)
