@@ -6,7 +6,7 @@
  * access to tool locations, machine SOP safety gates, CV offcut sizing, 2D multi-part
  * guillotine nesting, and scannable bench QR deep-links during Wi-Fi drops.
  */
-const CACHE_NAME = 'makerlens-v4';
+const CACHE_NAME = 'makerlens-v45';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

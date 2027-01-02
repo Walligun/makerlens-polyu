@@ -14,6 +14,8 @@ import {
   evaluateSinglePartFit,
   packPartsOnOffcut,
   selectBestOffcutForParts,
+  generateNestingSvg,
+  generateNestingDxf,
   encodeQrMatrix,
   generateBenchQrSvg,
   buildBenchZoneUrl,
@@ -253,12 +255,12 @@ test('7. IC Technician ROI & Pilot BOM (HK$2,360) payback math', () => {
   assert.ok(high.combinedPaybackWks < base.combinedPaybackWks);
 });
 
-test('8. Service Worker sw.js syntax & makerlens-v4 precache list', () => {
+test('8. Service Worker sw.js syntax & makerlens-v45 precache list', () => {
   const swPath = path.join(ROOT, 'sw.js');
   execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
 
   const swSrc = fs.readFileSync(swPath, 'utf8');
-  assert.match(swSrc, /const CACHE_NAME\s*=\s*['"]makerlens-v4['"]/);
+  assert.match(swSrc, /const CACHE_NAME\s*=\s*['"]makerlens-v45['"]/);
   assert.ok(swSrc.includes('./js/nesting-and-qr.js'), 'sw.js must precache ./js/nesting-and-qr.js');
   assert.ok(swSrc.includes('./assets/makerlens_nb3_2k_hero.jpg'), 'sw.js must precache ./assets/makerlens_nb3_2k_hero.jpg');
 });
@@ -318,4 +320,28 @@ test('10. Manifest v3.0, hero media & hardware companion files remain intact', (
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   assert.ok(readme.includes('assets/makerlens_nb3_2k_hero.jpg'), 'README must preserve hero banner');
   assert.match(readme, /v3\.0/);
+});
+
+test('11. v4.5 Cut-ready 1:1 mm laser-cutter .SVG and AutoCAD R12 .DXF exporters', () => {
+  const offcut = { slot: 'SCRAP-A18', mat: '5mm Birch Plywood', w: 380, h: 250, sheetHkd: 95 };
+  const queue = [
+    { name: 'Chassis Base', wMm: 160, hMm: 110, qty: 1 },
+    { name: 'Motor Bracket', wMm: 85, hMm: 55, qty: 2 }
+  ];
+  const res = packPartsOnOffcut(offcut, queue, { kerfMm: 3, allowRotation: true });
+
+  const svg = generateNestingSvg(res);
+  assert.match(svg, /width="380mm"\s+height="250mm"\s+viewBox="0 0 380 250"/);
+  assert.match(svg, /stroke="#FF0000"\s+stroke-width="0\.01mm"/);
+  assert.equal((svg.match(/<rect id="part-/g) || []).length, 3);
+  assert.ok(svg.includes('data-layer="CUT"'));
+
+  const dxf = generateNestingDxf(res);
+  assert.ok(dxf.includes('AC1009'));
+  assert.ok(dxf.includes('ENTITIES'));
+  assert.ok(dxf.includes('EOF'));
+  // 1 sheet boundary (4 LINEs) + 3 parts (3 * 4 = 12 LINEs) = 16 LINE entities
+  assert.equal((dxf.match(/\r\nLINE\r\n/g) || []).length, 16);
+  assert.ok(dxf.includes('CUT'));
+  assert.ok(dxf.includes('SHEET'));
 });

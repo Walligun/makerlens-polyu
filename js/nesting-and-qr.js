@@ -441,6 +441,131 @@ export function selectBestOffcutForParts(offcuts, partsQueue, options = {}) {
 }
 
 // ============================================================================
+// 2B. LASER-CUTTER 1:1 MM .SVG & AUTOCAD R12 .DXF VECTOR EXPORTERS (v4.5)
+// ============================================================================
+
+/**
+ * Generates an exact 1:1 millimeter cut-ready SVG for PolyU IC Epilog / Trotec laser cutters.
+ * Cut paths use #FF0000 stroke with 0.01mm hairline width; sheet perimeter & labels stay separate.
+ */
+export function generateNestingSvg(result) {
+  if (!result || !result.offcut) {
+    throw new TypeError('Valid nesting result with offcut is required for SVG export.');
+  }
+  const sheetW = Number(result.offcut.w) || 0;
+  const sheetH = Number(result.offcut.h) || 0;
+  const slot = String(result.offcut.slot || 'SCRAP').replace(/[<>&"]/g, '');
+  const mat = String(result.offcut.mat || 'Unknown').replace(/[<>&"]/g, '');
+  const kerfMm = Number(result.kerfMm ?? 0);
+  const placements = Array.isArray(result.placements) ? result.placements : [];
+
+  const cutRects = placements.map((p, idx) => {
+    const x = Number(p.x).toFixed(3);
+    const y = Number(p.y).toFixed(3);
+    const w = Number(p.w).toFixed(3);
+    const h = Number(p.h).toFixed(3);
+    const label = String(p.name || `Part_${idx + 1}`).replace(/[<>&"]/g, '');
+    return `    <rect id="part-${idx + 1}" data-name="${label}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#FF0000" stroke-width="0.01mm"/>`;
+  }).join('\n');
+
+  const labelNodes = placements.map((p) => {
+    const cx = (Number(p.x) + Number(p.w) / 2).toFixed(2);
+    const cy = (Number(p.y) + Number(p.h) / 2).toFixed(2);
+    const label = String(p.name || 'Part').replace(/[<>&"]/g, '');
+    const rot = p.rotated ? ' R90' : '';
+    const fontSize = Math.max(2.6, Math.min(5.2, Math.min(p.w, p.h) * 0.14)).toFixed(2);
+    return `    <text x="${cx}" y="${cy}" font-family="Helvetica, Arial, sans-serif" font-size="${fontSize}" fill="#000000" text-anchor="middle" dominant-baseline="middle">${label} (${p.w}x${p.h}mm${rot})</text>`;
+  }).join('\n');
+
+  return [
+    `<?xml version="1.0" encoding="UTF-8"?>`,
+    `<!-- MakerLens PolyU IC v4.5 Laser-Cut File | Slot: ${slot} | Material: ${mat} | Kerf: ${kerfMm}mm | Util: ${result.utilizationPct ?? 0}% -->`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetW}mm" height="${sheetH}mm" viewBox="0 0 ${sheetW} ${sheetH}">`,
+    `  <g id="sheet-boundary" data-layer="SHEET">`,
+    `    <rect x="0" y="0" width="${sheetW}" height="${sheetH}" fill="none" stroke="#0000FF" stroke-width="0.05mm" stroke-dasharray="2 2"/>`,
+    `  </g>`,
+    `  <g id="laser-cut-paths" data-layer="CUT">`,
+    cutRects,
+    `  </g>`,
+    `  <g id="engrave-labels" data-layer="ENGRAVE">`,
+    labelNodes,
+    `  </g>`,
+    `</svg>`
+  ].join('\n');
+}
+
+/**
+ * Generates a clean AutoCAD R12 (AC1009) ASCII .DXF file with 1:1 mm coordinates,
+ * bottom-left CAD origin (Y-flipped), SHEET layer (ACI 5 blue), and CUT layer (ACI 1 red)
+ * using universal R12 LINE entities compatible with Epilog, Trotec, LightBurn & LibreCAD.
+ */
+export function generateNestingDxf(result) {
+  if (!result || !result.offcut) {
+    throw new TypeError('Valid nesting result with offcut is required for DXF export.');
+  }
+  const sheetW = Number(result.offcut.w) || 0;
+  const sheetH = Number(result.offcut.h) || 0;
+  const placements = Array.isArray(result.placements) ? result.placements : [];
+
+  const lines = [
+    '0', 'SECTION',
+    '2', 'HEADER',
+    '9', '$ACADVER', '1', 'AC1009',
+    '9', '$INSUNITS', '70', '4',
+    '9', '$EXTMIN', '10', '0.000', '20', '0.000', '30', '0.000',
+    '9', '$EXTMAX', '10', sheetW.toFixed(3), '20', sheetH.toFixed(3), '30', '0.000',
+    '0', 'ENDSEC',
+    '0', 'SECTION',
+    '2', 'TABLES',
+    '0', 'TABLE',
+    '2', 'LAYER',
+    '70', '2',
+    '0', 'LAYER', '2', 'SHEET', '70', '0', '62', '5', '6', 'CONTINUOUS',
+    '0', 'LAYER', '2', 'CUT', '70', '0', '62', '1', '6', 'CONTINUOUS',
+    '0', 'ENDTAB',
+    '0', 'ENDSEC',
+    '0', 'SECTION',
+    '2', 'ENTITIES'
+  ];
+
+  const pushLine = (layer, color, x1, y1, x2, y2) => {
+    lines.push(
+      '0', 'LINE',
+      '8', layer,
+      '62', String(color),
+      '10', Number(x1).toFixed(3),
+      '20', Number(y1).toFixed(3),
+      '30', '0.000',
+      '11', Number(x2).toFixed(3),
+      '21', Number(y2).toFixed(3),
+      '31', '0.000'
+    );
+  };
+
+  const pushRect = (layer, color, x, y, w, h) => {
+    pushLine(layer, color, x, y, x + w, y);
+    pushLine(layer, color, x + w, y, x + w, y + h);
+    pushLine(layer, color, x + w, y + h, x, y + h);
+    pushLine(layer, color, x, y + h, x, y);
+  };
+
+  // Stock sheet reference boundary (Layer SHEET, blue)
+  pushRect('SHEET', 5, 0, 0, sheetW, sheetH);
+
+  // Packed parts converted from top-left screen coords to bottom-left CAD coords (Layer CUT, red)
+  for (const p of placements) {
+    const x = Number(p.x);
+    const w = Number(p.w);
+    const h = Number(p.h);
+    const cadY = sheetH - (Number(p.y) + h);
+    pushRect('CUT', 1, x, cadY, w, h);
+  }
+
+  lines.push('0', 'ENDSEC', '0', 'EOF', '');
+  return lines.join('\r\n');
+}
+
+// ============================================================================
 // 3. PURE-JS ISO/IEC 18004 REED-SOLOMON QR CODE MATRIX & SVG GENERATOR
 // ============================================================================
 

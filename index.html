@@ -1229,7 +1229,11 @@
           </div>
 
           <div class="nest-claim-bar">
-            <button class="btn-pill btn-pill-emerald" onclick="claimMultiNestOffcut()" data-i18n="btnClaimNest">取用此餘料並記入減碳</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button class="btn-pill btn-pill-emerald" onclick="claimMultiNestOffcut()" data-i18n="btnClaimNest">取用此餘料並記入減碳</button>
+              <button class="btn-pill" onclick="exportNestingSvg()" data-i18n="btnExportSvg">匯出 .SVG (雷切)</button>
+              <button class="btn-pill" onclick="exportNestingDxf()" data-i18n="btnExportDxf">匯出 .DXF (R12)</button>
+            </div>
             <span id="mnActionNotice" style="font-size:0.78rem;color:var(--emerald);font-weight:600"></span>
           </div>
         </div>
@@ -1504,7 +1508,7 @@
           <a class="hw-link" href="hardware/esp32_led_beacon.ino" target="_blank">esp32_led_beacon.ino — ESP32 WS2812B POST /beacon 固件 ↗</a>
           <a class="hw-link" href="hardware/raspi_opencv_kiosk.py" target="_blank">raspi_opencv_kiosk.py — RPi 5 OpenCV ArUco 頂置視覺服務 ↗</a>
           <a class="hw-link" href="js/nesting-and-qr.js" target="_blank">js/nesting-and-qr.js — 2D 排料算法 + ISO 18004 QR 生成器 ↗</a>
-          <a class="hw-link" href="sw.js" target="_blank">sw.js — 離線優先 Service Worker (makerlens-v4) ↗</a>
+          <a class="hw-link" href="sw.js" target="_blank">sw.js — 離線優先 Service Worker (makerlens-v45) ↗</a>
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px">
@@ -1568,6 +1572,8 @@ const UI_TEXT = {
     mnLblWaste: '省料面積',
     mnLblSaved: '省下原板',
     btnClaimNest: '取用此餘料並記入減碳',
+    btnExportSvg: '匯出 .SVG (雷切)',
+    btnExportDxf: '匯出 .DXF (R12)',
     queueTitle: '零件清單',
     lblKerf: '+3mm 割縫',
     lblRot: '允許 90° 旋轉',
@@ -1622,6 +1628,8 @@ const UI_TEXT = {
     mnLblWaste: 'Area Saved',
     mnLblSaved: 'Sheet Savings',
     btnClaimNest: 'Claim Packed Offcut',
+    btnExportSvg: 'Export .SVG (Cut)',
+    btnExportDxf: 'Export .DXF (R12)',
     queueTitle: 'CAD Parts Queue',
     lblKerf: '+3mm kerf',
     lblRot: '0° / 90° rotate',
@@ -2762,6 +2770,40 @@ function renderMultiNest() {
   }
 }
 
+function triggerVectorDownload(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function exportNestingSvg() {
+  const engine = window.MakerLensEngine;
+  if (!engine || !lastMultiNestResult) return;
+  const svg = engine.generateNestingSvg(lastMultiNestResult);
+  const slot = String(lastMultiNestResult.offcut.slot || 'SCRAP').toLowerCase();
+  triggerVectorDownload(svg, `makerlens-${slot}-${lastMultiNestResult.offcut.w}x${lastMultiNestResult.offcut.h}mm.svg`, 'image/svg+xml;charset=utf-8');
+  document.getElementById('mnActionNotice').textContent = currentLang === 'zh'
+    ? `✓ 已下載 1:1mm 雷切 .SVG (${lastMultiNestResult.packedCount} 件 · #FF0000 0.01mm)`
+    : `✓ Exported 1:1mm .SVG (${lastMultiNestResult.packedCount} parts · #FF0000 0.01mm)`;
+}
+
+function exportNestingDxf() {
+  const engine = window.MakerLensEngine;
+  if (!engine || !lastMultiNestResult) return;
+  const dxf = engine.generateNestingDxf(lastMultiNestResult);
+  const slot = String(lastMultiNestResult.offcut.slot || 'SCRAP').toLowerCase();
+  triggerVectorDownload(dxf, `makerlens-${slot}-${lastMultiNestResult.offcut.w}x${lastMultiNestResult.offcut.h}mm-r12.dxf`, 'application/dxf;charset=utf-8');
+  document.getElementById('mnActionNotice').textContent = currentLang === 'zh'
+    ? `✓ 已下載 AutoCAD R12 .DXF (${lastMultiNestResult.packedCount} 件 · mm)`
+    : `✓ Exported AutoCAD R12 .DXF (${lastMultiNestResult.packedCount} parts · mm)`;
+}
+
 function claimMultiNestOffcut() {
   if (!lastMultiNestResult || lastMultiNestResult.packedCount === 0) return;
   const slot = lastMultiNestResult.offcut.slot;
@@ -2988,7 +3030,7 @@ function installMakerLensPwa() {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(() => {
-      document.getElementById('pwaBadge').textContent = '離線緩存已就緒 (v4.0) · BOM HK$2,360';
+      document.getElementById('pwaBadge').textContent = '離線緩存已就緒 (v4.5) · BOM HK$2,360';
     }).catch(() => {});
   });
 }
