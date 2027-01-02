@@ -599,12 +599,95 @@
 
   .mn-toggles {
     display: flex;
-    gap: 14px;
-    margin: 9px 0 12px;
-    font-size: 0.77rem;
+    gap: 11px;
+    flex-wrap: wrap;
+    margin: 8px 0 10px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
-  .mn-toggles label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .mn-toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+
+  .mn-cam-row {
+    display: grid;
+    grid-template-columns: 0.9fr 1.3fr;
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .mn-kerf-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 9px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--paper);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .mn-kerf-wrap input {
+    width: 54px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.78rem;
+    outline: none;
+    text-align: right;
+  }
+
+  .mn-algo-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .mn-algo-pills {
+    display: inline-flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .mn-algo-pill {
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .mn-algo-pill.is-winner {
+    background: var(--emerald-soft);
+    border-color: rgba(5, 150, 105, 0.38);
+    color: #065F46;
+    font-weight: 700;
+  }
+  .mn-sheet-tabs {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .mn-sheet-tab {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .mn-sheet-tab.active {
+    background: var(--ink);
+    color: #FFFFFF;
+    border-color: var(--ink);
+  }
 
   .mn-queue-item {
     display: flex;
@@ -1196,7 +1279,13 @@
               <button class="chip-btn" onclick="loadMultiNestPreset('robotics')" data-i18n="preRobo">機械人套件</button>
               <button class="chip-btn" onclick="loadMultiNestPreset('arch')" data-i18n="preArch">建築模型</button>
               <button class="chip-btn" onclick="loadMultiNestPreset('rot90')" data-i18n="preRot">90° 緊排</button>
+              <button class="chip-btn" onclick="loadMultiNestPreset('batch')" data-i18n="preBatch">多板批切</button>
             </div>
+          </div>
+
+          <div class="mn-algo-strip">
+            <div class="mn-algo-pills" id="mnAlgoBar"></div>
+            <div class="mn-sheet-tabs" id="mnSheetTabs"></div>
           </div>
 
           <div class="mn-stage">
@@ -1212,19 +1301,20 @@
               <div class="sub" id="mnStatSlot">SCRAP-A18</div>
             </div>
             <div class="nmetric">
-              <div class="lbl" data-i18n="mnLblUtil">板材利用率</div>
+              <div class="lbl" data-i18n="mnLblUtil">利用率 · 較原生省料</div>
               <div class="val" id="mnStatUtil">0%</div>
               <div class="util-bar-track"><div class="util-bar-fill" id="mnUtilBar" style="width:0%"></div></div>
+              <div class="sub" id="mnStatVsNaive">較原生省 0%</div>
             </div>
             <div class="nmetric">
-              <div class="lbl" data-i18n="mnLblWaste">省料面積</div>
-              <div class="val" id="mnStatWaste" style="color:var(--emerald)">0 cm²</div>
-              <div class="sub" id="mnStatCo2">+0.00 kgCO₂e</div>
+              <div class="lbl" data-i18n="mnLblCut">切割路徑 · 預算時間</div>
+              <div class="val" id="mnStatCutPath" style="color:var(--ink)">0 mm</div>
+              <div class="sub" id="mnStatCutTime">0.0s · Epilog/Trotec</div>
             </div>
             <div class="nmetric">
-              <div class="lbl" data-i18n="mnLblSaved">省下原板</div>
+              <div class="lbl" data-i18n="mnLblSaved">省下板材與減碳</div>
               <div class="val" id="mnStatHkd" style="color:var(--amber)">HK$0.00</div>
-              <div class="sub" id="mnStatVirgin">省 HK$95 原板</div>
+              <div class="sub"><span id="mnStatWaste">0 cm²</span> · <span id="mnStatCo2">+0.00 kgCO₂e</span></div>
             </div>
           </div>
 
@@ -1249,9 +1339,26 @@
             <option value="AUTO">自動挑選最合適餘料 (SCRAP-A01..A24)</option>
           </select>
 
+          <div class="mn-cam-row">
+            <label class="mn-kerf-wrap" title="Laser Kerf (mm)">
+              <span data-i18n="lblKerfInput">割縫</span>
+              <input id="multiNestKerfMm" type="number" min="0" max="5" step="0.05" value="0.2" oninput="renderMultiNest()" aria-label="雷射割縫毫米">
+              <span>mm</span>
+            </label>
+            <select id="multiNestLaserMat" class="input-clean" onchange="renderMultiNest()" aria-label="雷射切割材質速率">
+              <option value="acrylic_3mm" selected>3mm Acrylic (12 mm/s)</option>
+              <option value="plywood_3mm">3mm Plywood (18 mm/s)</option>
+              <option value="mdf_5mm">5mm MDF (9 mm/s)</option>
+              <option value="acrylic_5mm">5mm Acrylic (7 mm/s)</option>
+              <option value="birch_ply_5mm">5mm Plywood (11 mm/s)</option>
+              <option value="mdf_3mm">3mm MDF (16 mm/s)</option>
+            </select>
+          </div>
+
           <div class="mn-toggles">
-            <label><input type="checkbox" id="multiNestKerf" checked onchange="renderMultiNest()"> <span data-i18n="lblKerf">+3mm 割縫</span></label>
-            <label><input type="checkbox" id="multiNestRotate" checked onchange="renderMultiNest()"> <span data-i18n="lblRot">允許 90° 旋轉</span></label>
+            <label><input type="checkbox" id="multiNestRotate" checked onchange="renderMultiNest()"> <span data-i18n="lblRot">90° 自動旋轉</span></label>
+            <label><input type="checkbox" id="multiNestKerfComp" checked onchange="renderMultiNest()"> <span data-i18n="lblKerfComp">割縫補償匯出</span></label>
+            <label><input type="checkbox" id="multiNestMultiSheet" checked onchange="renderMultiNest()"> <span data-i18n="lblMultiSheet">多板自動分頁</span></label>
           </div>
 
           <div id="multiNestQueueList"></div>
@@ -1507,8 +1614,8 @@
         <div class="hw-links">
           <a class="hw-link" href="hardware/esp32_led_beacon.ino" target="_blank">esp32_led_beacon.ino — ESP32 WS2812B POST /beacon 固件 ↗</a>
           <a class="hw-link" href="hardware/raspi_opencv_kiosk.py" target="_blank">raspi_opencv_kiosk.py — RPi 5 OpenCV ArUco 頂置視覺服務 ↗</a>
-          <a class="hw-link" href="js/nesting-and-qr.js" target="_blank">js/nesting-and-qr.js — 2D 排料算法 + ISO 18004 QR 生成器 ↗</a>
-          <a class="hw-link" href="sw.js" target="_blank">sw.js — 離線優先 Service Worker (makerlens-v45) ↗</a>
+          <a class="hw-link" href="js/nesting-and-qr.js" target="_blank">js/nesting-and-qr.js — Best-of-4 2D 排料 + 割縫補償 SVG/DXF + QR ↗</a>
+          <a class="hw-link" href="sw.js" target="_blank">sw.js — 離線優先 Service Worker (makerlens-v50) ↗</a>
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px">
@@ -1563,20 +1670,23 @@ const UI_TEXT = {
     statKg: '回收餘料',
     statCo2: '減少碳排',
     statHkd: '省下板材費',
-    nestCanvasTitle: '2D 多件智能排料畫布',
+    nestCanvasTitle: '2D 多件智能排料畫布 (Best-of-4)',
     preRobo: '機械人套件',
     preArch: '建築模型',
     preRot: '90° 緊排',
+    preBatch: '多板批切',
     mnLblPacked: '已排件數',
-    mnLblUtil: '板材利用率',
-    mnLblWaste: '省料面積',
-    mnLblSaved: '省下原板',
-    btnClaimNest: '取用此餘料並記入減碳',
+    mnLblUtil: '利用率 · 較原生省料',
+    mnLblCut: '切割路徑 · 預算時間',
+    mnLblSaved: '省下板材與減碳',
+    btnClaimNest: '取用餘料並記入減碳',
     btnExportSvg: '匯出 .SVG (雷切)',
     btnExportDxf: '匯出 .DXF (R12)',
     queueTitle: '零件清單',
-    lblKerf: '+3mm 割縫',
-    lblRot: '允許 90° 旋轉',
+    lblKerfInput: '割縫',
+    lblRot: '90° 自動旋轉',
+    lblKerfComp: '割縫補償匯出',
+    lblMultiSheet: '多板自動分頁',
     singleFitTitle: '單件快速配對及現有貨架餘料一覽',
     rackMapTitle: '工作坊尋物地圖 · ESP32 燈帶指引',
     toolLookupTitle: '即時搜尋工具及亮燈',
@@ -1619,20 +1729,23 @@ const UI_TEXT = {
     statKg: 'Diverted',
     statCo2: 'Avoided',
     statHkd: 'Saved',
-    nestCanvasTitle: '2D Multi-Part Sheet Nesting',
+    nestCanvasTitle: '2D Best-of-4 Sheet Nesting',
     preRobo: 'Robotics Kit',
     preArch: 'Arch Model',
     preRot: '90° Tight-Fit',
+    preBatch: 'Multi-Sheet',
     mnLblPacked: 'Packed',
-    mnLblUtil: 'Utilization',
-    mnLblWaste: 'Area Saved',
-    mnLblSaved: 'Sheet Savings',
-    btnClaimNest: 'Claim Packed Offcut',
+    mnLblUtil: 'Utilization · vs Naive',
+    mnLblCut: 'Cut Path · Est. Time',
+    mnLblSaved: 'Savings & CO₂',
+    btnClaimNest: 'Claim Offcut(s)',
     btnExportSvg: 'Export .SVG (Cut)',
     btnExportDxf: 'Export .DXF (R12)',
     queueTitle: 'CAD Parts Queue',
-    lblKerf: '+3mm kerf',
-    lblRot: '0° / 90° rotate',
+    lblKerfInput: 'Kerf',
+    lblRot: '90° auto-rot',
+    lblKerfComp: 'Kerf-comp CAM',
+    lblMultiSheet: 'Auto multi-sheet',
     singleFitTitle: 'Single-Part Fit & Full Offcut Shelf',
     rackMapTitle: 'Workshop Floorplan · ESP32 LED Beacon',
     toolLookupTitle: 'Instant Tool & Bin Finder',
@@ -2437,6 +2550,12 @@ const MULTI_NEST_PRESETS = {
     { name: '長樑 Beam',     wMm: 215, hMm: 65,  qty: 1 },
     { name: '直撐板 Gusset', wMm: 70,  hMm: 170, qty: 2 },
     { name: '舵機架 Mount',  wMm: 80,  hMm: 55,  qty: 2 }
+  ],
+  batch: [
+    { name: '機身側板 Side', wMm: 175, hMm: 110, qty: 3 },
+    { name: '馬達座 Mount',  wMm: 120, hMm: 85,  qty: 3 },
+    { name: '加強肋 Rib',    wMm: 140, hMm: 52,  qty: 4 },
+    { name: '頂蓋 Top',      wMm: 155, hMm: 95,  qty: 2 }
   ]
 };
 
@@ -2444,6 +2563,7 @@ const DAYLIGHT_PALETTE = ['#059669', '#D97706', '#0F766E', '#C2410C', '#4338CA',
 
 let multiNestParts = MULTI_NEST_PRESETS.robotics.map(p => ({ ...p }));
 let lastMultiNestResult = null;
+let activeNestSheetIdx = 0;
 
 function setCadPreset(l, w, mat) {
   document.getElementById('cadLen').value = l || '';
@@ -2558,7 +2678,13 @@ function renderScrap() {
 function loadMultiNestPreset(presetKey) {
   const src = MULTI_NEST_PRESETS[presetKey] || MULTI_NEST_PRESETS.robotics;
   multiNestParts = src.map(p => ({ ...p }));
+  activeNestSheetIdx = 0;
   document.getElementById('mnActionNotice').textContent = '';
+  renderMultiNest();
+}
+
+function selectMultiNestSheet(sheetIdx) {
+  activeNestSheetIdx = Math.max(0, Number(sheetIdx) || 0);
   renderMultiNest();
 }
 
@@ -2590,12 +2716,16 @@ function adjustMultiNestQty(idx, delta) {
   renderMultiNest();
 }
 
-function drawMultiNestCanvas(result) {
+function drawMultiNestCanvas(sheetResult, multiResult) {
   const canvas = document.getElementById('multiNestCanvas');
-  if (!canvas || !result) return;
+  if (!canvas || !sheetResult) return;
   const ctx = canvas.getContext('2d');
   const cw = canvas.width, ch = canvas.height;
-  const { offcut, placements, freeRects, kerfMm } = result;
+  const { offcut, placements, freeRects, kerfMm } = sheetResult;
+  const sheetTag = multiResult && multiResult.sheetCount > 1
+    ? `S${sheetResult.sheetNumber || 1}/${multiResult.sheetCount} · `
+    : '';
+  const algoTag = sheetResult.algorithm || 'Best-of-4';
 
   // Warm Daylight Architectural Drafting Board
   ctx.clearRect(0, 0, cw, ch);
@@ -2611,12 +2741,13 @@ function drawMultiNestCanvas(result) {
 
   // Header strip
   ctx.fillStyle = '#111315';
-  ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillText(`${offcut.slot} · ${offcut.w} × ${offcut.h} mm · Kerf ${kerfMm}mm`, 18, 22);
+  ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText(`${sheetTag}${offcut.slot} · ${offcut.w}×${offcut.h}mm · ${algoTag} · Kerf ${kerfMm}mm`, 18, 22);
   ctx.fillStyle = '#059669';
-  ctx.font = '700 11.5px ui-monospace, Menlo, monospace';
+  ctx.font = '700 11px ui-monospace, Menlo, monospace';
   ctx.textAlign = 'right';
-  ctx.fillText(`${result.utilizationPct}% · HK$${result.hkdSaved.toFixed(1)}`, cw - 18, 22);
+  const timeStr = sheetResult.laserCutTime ? ` · ${sheetResult.laserCutTime.formatted}` : '';
+  ctx.fillText(`${sheetResult.utilizationPct}% · ${Math.round(sheetResult.cutPathMm || 0)}mm${timeStr}`, cw - 18, 22);
   ctx.textAlign = 'left';
 
   // Sheet substrate + 25mm architectural grid
@@ -2731,40 +2862,107 @@ function renderMultiNest() {
   `).join('');
 
   const selVal = document.getElementById('multiNestOffcutSelect').value;
-  const kerfMm = document.getElementById('multiNestKerf').checked ? 3 : 0;
+  const kerfEl = document.getElementById('multiNestKerfMm');
+  const kerfMm = Math.max(0, Math.min(5, Number(kerfEl ? kerfEl.value : 0.2) || 0));
   const allowRotation = document.getElementById('multiNestRotate').checked;
+  const kerfCompensate = document.getElementById('multiNestKerfComp')?.checked ?? true;
+  const useMultiSheet = document.getElementById('multiNestMultiSheet')?.checked ?? true;
+  const laserMaterial = document.getElementById('multiNestLaserMat')?.value || 'acrylic_3mm';
 
+  const opts = { kerfMm, allowRotation, kerfCompensate, laserMaterial };
   let res;
-  if (selVal === 'AUTO' || !scrapItems.length) {
-    res = engine.selectBestOffcutForParts(scrapItems, multiNestParts, { kerfMm, allowRotation }).best;
+  if (useMultiSheet) {
+    if (selVal === 'AUTO' || !scrapItems.length) {
+      res = engine.packPartsMultiSheet(scrapItems, multiNestParts, opts);
+    } else {
+      const offcut = scrapItems.find(s => s.slot === selVal) || scrapItems[0];
+      res = engine.packPartsMultiSheet(offcut, multiNestParts, opts);
+    }
   } else {
-    const offcut = scrapItems.find(s => s.slot === selVal) || scrapItems[0];
-    res = engine.packPartsOnOffcut(offcut, multiNestParts, { kerfMm, allowRotation });
+    if (selVal === 'AUTO' || !scrapItems.length) {
+      res = engine.selectBestOffcutForParts(scrapItems, multiNestParts, opts).best;
+    } else {
+      const offcut = scrapItems.find(s => s.slot === selVal) || scrapItems[0];
+      res = engine.packPartsOnOffcut(offcut, multiNestParts, opts);
+    }
   }
   lastMultiNestResult = res;
   if (!res) return;
 
-  drawMultiNestCanvas(res);
+  const sheets = Array.isArray(res.sheets) && res.sheets.length > 0 ? res.sheets : [{ sheetNumber: 1, ...res }];
+  if (activeNestSheetIdx >= sheets.length) activeNestSheetIdx = 0;
+  const activeSheet = sheets[activeNestSheetIdx];
 
+  drawMultiNestCanvas(activeSheet, res);
+
+  // Best-of-4 Heuristic comparison strip
+  const algoBar = document.getElementById('mnAlgoBar');
+  if (algoBar && Array.isArray(activeSheet.heuristicScores)) {
+    const shortLabels = {
+      'Guillotine BSSF': 'BSSF',
+      'Guillotine BAF': 'BAF',
+      'Guillotine BLSF': 'BLSF',
+      'Skyline Bottom-Left': 'Skyline'
+    };
+    algoBar.innerHTML = activeSheet.heuristicScores.map((h) => {
+      const tag = shortLabels[h.name] || h.name;
+      const star = h.won ? '★ ' : '';
+      return `<span class="mn-algo-pill${h.won ? ' is-winner' : ''}" title="${h.name}: ${h.packedCount} parts">${star}${tag} ${h.utilizationPct}%</span>`;
+    }).join('');
+  }
+
+  // Multi-Sheet Overflow Tabs
+  const tabsEl = document.getElementById('mnSheetTabs');
+  if (tabsEl) {
+    if (sheets.length > 1) {
+      tabsEl.style.display = 'inline-flex';
+      tabsEl.innerHTML = sheets.map((sh, i) => `
+        <button type="button" class="mn-sheet-tab${i === activeNestSheetIdx ? ' active' : ''}" onclick="selectMultiNestSheet(${i})">
+          ${currentLang === 'zh' ? `板 ${i + 1}` : `S${i + 1}`} · ${sh.offcut.slot} (${sh.packedCount})
+        </button>
+      `).join('');
+    } else {
+      tabsEl.style.display = 'none';
+      tabsEl.innerHTML = '';
+    }
+  }
+
+  const sheetInfo = sheets.length > 1
+    ? (currentLang === 'zh' ? `${sheets.length} 板 · ${activeSheet.offcut.slot}` : `${sheets.length} sheets · ${activeSheet.offcut.slot}`)
+    : `${res.offcut.slot} (${res.offcut.w}×${res.offcut.h})`;
   document.getElementById('mnStatPacked').textContent = `${res.packedCount} / ${res.totalPartsRequested}`;
   document.getElementById('mnStatPacked').style.color = res.allFit ? 'var(--emerald)' : 'var(--amber)';
-  document.getElementById('mnStatSlot').textContent = `${res.offcut.slot} (${res.offcut.w}×${res.offcut.h})`;
+  document.getElementById('mnStatSlot').textContent = sheetInfo;
+
   document.getElementById('mnStatUtil').textContent = `${res.utilizationPct}%`;
   document.getElementById('mnUtilBar').style.width = `${Math.min(100, res.utilizationPct)}%`;
+  const naivePct = Number(res.materialSavedVsNaivePct || 0);
+  const vsNaiveEl = document.getElementById('mnStatVsNaive');
+  if (vsNaiveEl) {
+    vsNaiveEl.textContent = currentLang === 'zh'
+      ? `較原生排料省 ${naivePct.toFixed(1)}%`
+      : `+${naivePct.toFixed(1)}% saved vs naive`;
+  }
+
+  const cutPathEl = document.getElementById('mnStatCutPath');
+  const cutTimeEl = document.getElementById('mnStatCutTime');
+  if (cutPathEl) cutPathEl.textContent = `${Math.round(res.cutPathMm || 0).toLocaleString()} mm`;
+  if (cutTimeEl && res.laserCutTime) {
+    const matLbl = currentLang === 'zh' ? res.laserCutTime.zhLabel : res.laserCutTime.label;
+    cutTimeEl.textContent = `~${res.laserCutTime.formatted} · ${matLbl} (${res.laserCutTime.speedMmPerSec}mm/s)`;
+  }
+
   document.getElementById('mnStatWaste').textContent = `${res.wasteSavedCm2} cm²`;
   document.getElementById('mnStatCo2').textContent = `+${res.co2SavedKg} kgCO₂e`;
   document.getElementById('mnStatHkd').textContent = `HK$${res.hkdSaved.toFixed(2)}`;
-  document.getElementById('mnStatVirgin').textContent = res.virginSheetSparedHkd
-    ? (currentLang === 'zh' ? `省 HK$${res.virginSheetSparedHkd} 原板` : `Spares HK$${res.virginSheetSparedHkd}`)
-    : '—';
 
   const unpEl = document.getElementById('mnUnplacedAlert');
   if (res.unplaced.length > 0) {
     unpEl.style.display = 'block';
     const names = res.unplaced.map(u => `${u.name} (${u.wMm}×${u.hMm})`).join(', ');
     unpEl.textContent = currentLang === 'zh'
-      ? `尚有 ${res.unplaced.length} 件未排入 ${res.offcut.slot}：${names}`
-      : `${res.unplaced.length} unplaced on ${res.offcut.slot}: ${names}`;
+      ? `尚有 ${res.unplaced.length} 件超尺寸未排入：${names}`
+      : `${res.unplaced.length} oversized/unplaced: ${names}`;
   } else {
     unpEl.style.display = 'none';
   }
@@ -2785,38 +2983,60 @@ function triggerVectorDownload(content, filename, mimeType) {
 function exportNestingSvg() {
   const engine = window.MakerLensEngine;
   if (!engine || !lastMultiNestResult) return;
-  const svg = engine.generateNestingSvg(lastMultiNestResult);
+  const kerfCompensate = document.getElementById('multiNestKerfComp')?.checked ?? true;
+  const exportAllSheets = Boolean(lastMultiNestResult.isMultiSheet);
+  const svg = engine.generateNestingSvg(lastMultiNestResult, {
+    kerfCompensate,
+    exportAllSheets,
+    sheetIndex: activeNestSheetIdx
+  });
   const slot = String(lastMultiNestResult.offcut.slot || 'SCRAP').toLowerCase();
-  triggerVectorDownload(svg, `makerlens-${slot}-${lastMultiNestResult.offcut.w}x${lastMultiNestResult.offcut.h}mm.svg`, 'image/svg+xml;charset=utf-8');
+  const sheetSuffix = exportAllSheets ? `-${lastMultiNestResult.sheetCount}sheets` : '';
+  triggerVectorDownload(svg, `makerlens-${slot}${sheetSuffix}-${lastMultiNestResult.offcut.w}x${lastMultiNestResult.offcut.h}mm.svg`, 'image/svg+xml;charset=utf-8');
+  const kNote = kerfCompensate ? ` · Kerf ${lastMultiNestResult.kerfMm}mm comp` : '';
   document.getElementById('mnActionNotice').textContent = currentLang === 'zh'
-    ? `✓ 已下載 1:1mm 雷切 .SVG (${lastMultiNestResult.packedCount} 件 · #FF0000 0.01mm)`
-    : `✓ Exported 1:1mm .SVG (${lastMultiNestResult.packedCount} parts · #FF0000 0.01mm)`;
+    ? `✓ 已下載 1:1mm 雷切 .SVG (${lastMultiNestResult.packedCount} 件${exportAllSheets ? ` / ${lastMultiNestResult.sheetCount} 板` : ''}${kNote})`
+    : `✓ Exported 1:1mm .SVG (${lastMultiNestResult.packedCount} parts${exportAllSheets ? ` / ${lastMultiNestResult.sheetCount} sheets` : ''}${kNote})`;
 }
 
 function exportNestingDxf() {
   const engine = window.MakerLensEngine;
   if (!engine || !lastMultiNestResult) return;
-  const dxf = engine.generateNestingDxf(lastMultiNestResult);
+  const kerfCompensate = document.getElementById('multiNestKerfComp')?.checked ?? true;
+  const exportAllSheets = Boolean(lastMultiNestResult.isMultiSheet);
+  const dxf = engine.generateNestingDxf(lastMultiNestResult, {
+    kerfCompensate,
+    exportAllSheets,
+    sheetIndex: activeNestSheetIdx
+  });
   const slot = String(lastMultiNestResult.offcut.slot || 'SCRAP').toLowerCase();
-  triggerVectorDownload(dxf, `makerlens-${slot}-${lastMultiNestResult.offcut.w}x${lastMultiNestResult.offcut.h}mm-r12.dxf`, 'application/dxf;charset=utf-8');
+  const sheetSuffix = exportAllSheets ? `-${lastMultiNestResult.sheetCount}sheets` : '';
+  triggerVectorDownload(dxf, `makerlens-${slot}${sheetSuffix}-${lastMultiNestResult.offcut.w}x${lastMultiNestResult.offcut.h}mm-r12.dxf`, 'application/dxf;charset=utf-8');
+  const kNote = kerfCompensate ? ` · Kerf ${lastMultiNestResult.kerfMm}mm comp` : '';
   document.getElementById('mnActionNotice').textContent = currentLang === 'zh'
-    ? `✓ 已下載 AutoCAD R12 .DXF (${lastMultiNestResult.packedCount} 件 · mm)`
-    : `✓ Exported AutoCAD R12 .DXF (${lastMultiNestResult.packedCount} parts · mm)`;
+    ? `✓ 已下載 AutoCAD R12 .DXF (${lastMultiNestResult.packedCount} 件${exportAllSheets ? ` / ${lastMultiNestResult.sheetCount} 板` : ''}${kNote})`
+    : `✓ Exported AutoCAD R12 .DXF (${lastMultiNestResult.packedCount} parts${exportAllSheets ? ` / ${lastMultiNestResult.sheetCount} sheets` : ''}${kNote})`;
 }
 
 function claimMultiNestOffcut() {
   if (!lastMultiNestResult || lastMultiNestResult.packedCount === 0) return;
-  const slot = lastMultiNestResult.offcut.slot;
-  const idx = scrapItems.findIndex(s => s.slot === slot);
-  totalHkdSaved = Math.round(totalHkdSaved + Math.max(12, lastMultiNestResult.hkdSaved));
+  const usedSlots = Array.isArray(lastMultiNestResult.sheets)
+    ? lastMultiNestResult.sheets.map((s) => s.offcut.slot)
+    : [lastMultiNestResult.offcut.slot];
+  const savedHkd = lastMultiNestResult.hkdSaved;
+  totalHkdSaved = Math.round(totalHkdSaved + Math.max(12, savedHkd));
   totalCo2 = Number((totalCo2 + lastMultiNestResult.co2SavedKg).toFixed(2));
-  if (idx >= 0) scrapItems.splice(idx, 1);
+  for (const slot of usedSlots) {
+    const idx = scrapItems.findIndex(s => s.slot === slot);
+    if (idx >= 0) scrapItems.splice(idx, 1);
+  }
+  activeNestSheetIdx = 0;
   renderScrap();
   syncMultiNestOffcutSelect();
   renderMultiNest();
   document.getElementById('mnActionNotice').textContent = currentLang === 'zh'
-    ? `已取用 ${slot}，記入減碳與省料 HK$${lastMultiNestResult.hkdSaved.toFixed(1)}`
-    : `Claimed ${slot} · credited HK$${lastMultiNestResult.hkdSaved.toFixed(1)}`;
+    ? `已取用 ${usedSlots.join(', ')}，記入減碳與省料 HK$${savedHkd.toFixed(1)}`
+    : `Claimed ${usedSlots.join(', ')} · credited HK$${savedHkd.toFixed(1)}`;
 }
 
 // ---------------------- 5. IC Technician ROI, ESP32 Firmware & Printable QR Stickers ----------------------
@@ -3030,7 +3250,7 @@ function installMakerLensPwa() {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(() => {
-      document.getElementById('pwaBadge').textContent = '離線緩存已就緒 (v4.5) · BOM HK$2,360';
+      document.getElementById('pwaBadge').textContent = '離線緩存已就緒 (v5.0) · BOM HK$2,360';
     }).catch(() => {});
   });
 }

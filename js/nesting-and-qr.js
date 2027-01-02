@@ -1,14 +1,18 @@
 /**
- * MakerLens v3.0 — Zero-Dependency Modular Nesting, QR & ROI Engine
+ * MakerLens v5.0 — Zero-Dependency Modular Nesting, Laser CAM, QR & ROI Engine
  * PolyU Industrial Centre (IC) IE Maker Lab Solutions Challenge 2026/27 (Entry IEML-CHA-22)
  *
  * Pure ES Module compatible with both modern browsers (<script type="module">)
  * and Node.js built-in test runner (node --test).
  *
  * Exports:
- *  - Shared PolyU IC material specs, offcut defaults, bench zones & ROI calculator
+ *  - Shared PolyU IC material specs, Epilog/Trotec laser cut profiles, offcut defaults & ROI calculator
  *  - Single-part 0°/90° CAD offcut fit evaluator (evaluateSinglePartFit)
- *  - Multi-part 2D Guillotine Bin-Packing engine (packPartsOnOffcut, selectBestOffcutForParts)
+ *  - Best-of-4 Multi-Heuristic 2D Bin-Packing Optimizer:
+ *      Guillotine BSSF, Guillotine BAF, Guillotine BLSF, Skyline Bottom-Left
+ *      with 90° auto-rotation, configurable laser kerf (0.2mm default), automatic multi-sheet
+ *      overflow bin splitting, % Material Saved vs Naive, Total Cut Path (mm) & Est. Cut Time
+ *  - Kerf-compensated & multi-sheet 1:1 mm .SVG (#FF0000 0.01mm) & AutoCAD R12 .DXF exporters
  *  - ISO/IEC 18004 Pure-JS Reed-Solomon QR Code Matrix & SVG generator (encodeQrMatrix, generateBenchQrSvg)
  */
 
@@ -16,14 +20,74 @@ export const VIRGIN_SHEET_W_MM = 900;
 export const VIRGIN_SHEET_H_MM = 600;
 export const VIRGIN_AREA_CM2 = (VIRGIN_SHEET_W_MM * VIRGIN_SHEET_H_MM) / 100; // 5400 cm²
 export const PILOT_BOM_HKD = 2360;
+export const DEFAULT_LASER_KERF_MM = 0.2;
 export const BASE_PWA_URL = 'https://walligun.github.io/makerlens-polyu/';
 
 export const MATERIAL_SPECS = {
-  acrylic_3mm:   { key: 'acrylic_3mm',   label: '3mm Clear Cast Acrylic',  thicknessCm: 0.3, density: 1.19, ef: 3.40, sheetHkd: 135 },
-  acrylic_5mm:   { key: 'acrylic_5mm',   label: '5mm Matte Black Acrylic', thicknessCm: 0.5, density: 1.19, ef: 3.40, sheetHkd: 210 },
-  birch_ply_5mm: { key: 'birch_ply_5mm', label: '5mm Birch Plywood',       thicknessCm: 0.5, density: 0.68, ef: 1.10, sheetHkd: 95  },
-  mdf_3mm:       { key: 'mdf_3mm',       label: '3mm MDF Board',           thicknessCm: 0.3, density: 0.75, ef: 0.95, sheetHkd: 58  }
+  acrylic_3mm:   { key: 'acrylic_3mm',   label: '3mm Clear Cast Acrylic',  thicknessCm: 0.3, density: 1.19, ef: 3.40, sheetHkd: 135, cutSpeedMmPerSec: 12 },
+  acrylic_5mm:   { key: 'acrylic_5mm',   label: '5mm Matte Black Acrylic', thicknessCm: 0.5, density: 1.19, ef: 3.40, sheetHkd: 210, cutSpeedMmPerSec: 7  },
+  plywood_3mm:   { key: 'plywood_3mm',   label: '3mm Birch Plywood',       thicknessCm: 0.3, density: 0.68, ef: 1.10, sheetHkd: 68,  cutSpeedMmPerSec: 18 },
+  birch_ply_5mm: { key: 'birch_ply_5mm', label: '5mm Birch Plywood',       thicknessCm: 0.5, density: 0.68, ef: 1.10, sheetHkd: 95,  cutSpeedMmPerSec: 11 },
+  mdf_3mm:       { key: 'mdf_3mm',       label: '3mm MDF Board',           thicknessCm: 0.3, density: 0.75, ef: 0.95, sheetHkd: 58,  cutSpeedMmPerSec: 16 },
+  mdf_5mm:       { key: 'mdf_5mm',       label: '5mm MDF Board',           thicknessCm: 0.5, density: 0.75, ef: 0.95, sheetHkd: 84,  cutSpeedMmPerSec: 9  }
 };
+
+/**
+ * Empirical PolyU IC Epilog Fusion Pro / Trotec Speedy 400 (80W CO2) cutting profiles (mm/s).
+ */
+export const LASER_CUT_PROFILES = {
+  acrylic_3mm:   { key: 'acrylic_3mm',   label: '3mm Acrylic', zhLabel: '3mm 亞加力',   speedMmPerSec: 12, pierceSec: 0.9, powerPct: 85, freqHz: 5000, machine: 'PolyU IC Epilog / Trotec 80W' },
+  plywood_3mm:   { key: 'plywood_3mm',   label: '3mm Plywood', zhLabel: '3mm 樺木夾板', speedMmPerSec: 18, pierceSec: 0.7, powerPct: 75, freqHz: 1000, machine: 'PolyU IC Epilog / Trotec 80W' },
+  mdf_5mm:       { key: 'mdf_5mm',       label: '5mm MDF',     zhLabel: '5mm 密底板',   speedMmPerSec: 9,  pierceSec: 1.0, powerPct: 95, freqHz: 1000, machine: 'PolyU IC Epilog / Trotec 80W' },
+  acrylic_5mm:   { key: 'acrylic_5mm',   label: '5mm Acrylic', zhLabel: '5mm 亞加力',   speedMmPerSec: 7,  pierceSec: 1.1, powerPct: 95, freqHz: 5000, machine: 'PolyU IC Epilog / Trotec 80W' },
+  birch_ply_5mm: { key: 'birch_ply_5mm', label: '5mm Plywood', zhLabel: '5mm 樺木夾板', speedMmPerSec: 11, pierceSec: 0.9, powerPct: 90, freqHz: 1000, machine: 'PolyU IC Epilog / Trotec 80W' },
+  mdf_3mm:       { key: 'mdf_3mm',       label: '3mm MDF',     zhLabel: '3mm 密底板',   speedMmPerSec: 16, pierceSec: 0.7, powerPct: 80, freqHz: 1000, machine: 'PolyU IC Epilog / Trotec 80W' }
+};
+
+export function resolveLaserProfile(materialOrKey) {
+  const raw = String(materialOrKey || '').trim();
+  if (LASER_CUT_PROFILES[raw]) return LASER_CUT_PROFILES[raw];
+  const lower = raw.toLowerCase();
+  if (lower.includes('3mm') && lower.includes('acrylic')) return LASER_CUT_PROFILES.acrylic_3mm;
+  if (lower.includes('5mm') && lower.includes('acrylic')) return LASER_CUT_PROFILES.acrylic_5mm;
+  if (lower.includes('3mm') && (lower.includes('ply') || lower.includes('birch'))) return LASER_CUT_PROFILES.plywood_3mm;
+  if (lower.includes('5mm') && (lower.includes('ply') || lower.includes('birch'))) return LASER_CUT_PROFILES.birch_ply_5mm;
+  if (lower.includes('5mm') && lower.includes('mdf')) return LASER_CUT_PROFILES.mdf_5mm;
+  if (lower.includes('3mm') && lower.includes('mdf')) return LASER_CUT_PROFILES.mdf_3mm;
+  return LASER_CUT_PROFILES.acrylic_3mm;
+}
+
+export function estimateLaserCutTime(cutPathMm, materialOrKey = 'acrylic_3mm', partCount = 0) {
+  const profile = resolveLaserProfile(materialOrKey);
+  const pathLen = Math.max(0, Number(cutPathMm) || 0);
+  const count = Math.max(0, Math.floor(Number(partCount) || 0));
+  const cutSeconds = pathLen / profile.speedMmPerSec;
+  const travelAndPierceSeconds = count * profile.pierceSec;
+  const totalSeconds = Number((cutSeconds + travelAndPierceSeconds).toFixed(1));
+
+  let formatted;
+  if (totalSeconds >= 60) {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = Math.round(totalSeconds % 60);
+    formatted = secs === 60 ? `${mins + 1}m 0s` : `${mins}m ${secs}s`;
+  } else {
+    formatted = `${totalSeconds.toFixed(1)}s`;
+  }
+
+  return {
+    profileKey: profile.key,
+    label: profile.label,
+    zhLabel: profile.zhLabel,
+    machine: profile.machine,
+    speedMmPerSec: profile.speedMmPerSec,
+    cutPathMm: Number(pathLen.toFixed(1)),
+    partCount: count,
+    cutSeconds: Number(cutSeconds.toFixed(1)),
+    travelAndPierceSeconds: Number(travelAndPierceSeconds.toFixed(1)),
+    totalSeconds,
+    formatted
+  };
+}
 
 export const MATERIAL_BY_LABEL = Object.values(MATERIAL_SPECS).reduce((acc, spec) => {
   acc[spec.label] = spec;
@@ -160,8 +224,16 @@ export function evaluateSinglePartFit(item, reqL, reqW, kerfMm = 3, matFilter = 
 }
 
 // ============================================================================
-// 2. MULTI-PART 2D GUILLOTINE BIN-PACKING ALGORITHM (BSSF + SAS)
+// 2. BEST-OF-4 MULTI-HEURISTIC 2D BIN-PACKING OPTIMIZER (v5.0)
+//    Guillotine BSSF · Guillotine BAF · Guillotine BLSF · Skyline Bottom-Left
 // ============================================================================
+
+export const NESTING_HEURISTICS = Object.freeze([
+  'Guillotine BSSF',
+  'Guillotine BAF',
+  'Guillotine BLSF',
+  'Skyline Bottom-Left'
+]);
 
 function normalizeOffcut(offcut) {
   const w = Math.max(1, Number(offcut.w ?? offcut.wMm) || 0);
@@ -185,7 +257,7 @@ function expandPartsQueue(partsQueue) {
   partsQueue.forEach((part, partIndex) => {
     const wMm = Number(part.wMm ?? part.w ?? part.len) || 0;
     const hMm = Number(part.hMm ?? part.h ?? part.wid) || 0;
-    const qty = Math.max(0, Math.min(24, Math.floor(Number(part.qty ?? 1) || 0)));
+    const qty = Math.max(0, Math.min(48, Math.floor(Number(part.qty ?? 1) || 0)));
     if (wMm <= 0 || hMm <= 0 || qty <= 0) return;
     const name = String(part.name || `Part ${partIndex + 1}`).trim() || `Part ${partIndex + 1}`;
     const color = part.color || PART_PALETTE[partIndex % PART_PALETTE.length];
@@ -199,6 +271,7 @@ function expandPartsQueue(partsQueue) {
         hMm,
         area: wMm * hMm,
         maxSide: Math.max(wMm, hMm),
+        perimeter: 2 * (wMm + hMm),
         color
       });
     }
@@ -206,62 +279,88 @@ function expandPartsQueue(partsQueue) {
   return instances;
 }
 
+function computeCutPathMm(placements) {
+  let total = 0;
+  for (const p of placements) {
+    total += 2 * (p.w + p.h);
+  }
+  return Number(total.toFixed(1));
+}
+
+function computeEnvelopeAreaMm2(placements) {
+  if (!placements.length) return 0;
+  let maxX = 0;
+  let maxY = 0;
+  for (const p of placements) {
+    const ex = p.x + p.w;
+    const ey = p.y + p.h;
+    if (ex > maxX) maxX = ex;
+    if (ey > maxY) maxY = ey;
+  }
+  return maxX * maxY;
+}
+
 /**
- * Single pass of 2D Guillotine Bin-Packing using Best Short Side Fit (BSSF)
- * with Best Area Fit (BAF) tie-breaking and Shorter Axis Split (SAS).
- * Guarantees strict pairwise non-overlap (with >= kerfMm clearance) and full bounds containment.
+ * Parameterized 2D Guillotine Bin-Packing pass supporting BSSF, BAF, and BLSF scoring
+ * with Shorter Axis Split (SAS) and exact kerf clearance gap.
  */
-function runGuillotinePass(sheetW, sheetH, orderedItems, kerfMm, allowRotation) {
-  const freeRects = [{ x: 0, y: 0, w: sheetW, h: sheetH }];
+function runGuillotineHeuristicPass(sheetW, sheetH, orderedItems, kerfMm, allowRotation, rule = 'BSSF', edgeMargin = 0) {
+  const usableW = Math.max(0, sheetW - edgeMargin * 2);
+  const usableH = Math.max(0, sheetH - edgeMargin * 2);
+  const freeRects = usableW > 0 && usableH > 0
+    ? [{ x: edgeMargin, y: edgeMargin, w: usableW, h: usableH }]
+    : [];
   const placements = [];
   const unplaced = [];
+
+  const scoreCandidate = (fr, w, h) => {
+    const leftoverH = fr.w - w;
+    const leftoverV = fr.h - h;
+    const shortSide = Math.min(leftoverH, leftoverV);
+    const longSide = Math.max(leftoverH, leftoverV);
+    const areaFit = fr.w * fr.h - w * h;
+    if (rule === 'BAF') return [areaFit, shortSide, longSide];
+    if (rule === 'BLSF') return [longSide, shortSide, areaFit];
+    return [shortSide, areaFit, longSide]; // BSSF default
+  };
+
+  const isBetterScore = (cand, best) => {
+    if (cand[0] !== best[0]) return cand[0] < best[0];
+    if (cand[1] !== best[1]) return cand[1] < best[1];
+    return cand[2] < best[2];
+  };
 
   for (const item of orderedItems) {
     let bestRectIdx = -1;
     let bestW = 0;
     let bestH = 0;
     let bestRotated = false;
-    let bestShortSide = Infinity;
-    let bestAreaFit = Infinity;
+    let bestScore = [Infinity, Infinity, Infinity];
 
     for (let i = 0; i < freeRects.length; i++) {
       const fr = freeRects[i];
 
       // Candidate 1: 0° orientation
       if (item.wMm <= fr.w && item.hMm <= fr.h) {
-        const leftoverH = fr.w - item.wMm;
-        const leftoverV = fr.h - item.hMm;
-        const shortSide = Math.min(leftoverH, leftoverV);
-        const areaFit = fr.w * fr.h - item.area;
-        if (
-          shortSide < bestShortSide ||
-          (shortSide === bestShortSide && areaFit < bestAreaFit)
-        ) {
+        const sc = scoreCandidate(fr, item.wMm, item.hMm);
+        if (isBetterScore(sc, bestScore)) {
           bestRectIdx = i;
           bestW = item.wMm;
           bestH = item.hMm;
           bestRotated = false;
-          bestShortSide = shortSide;
-          bestAreaFit = areaFit;
+          bestScore = sc;
         }
       }
 
       // Candidate 2: 90° orientation (skip if square)
       if (allowRotation && item.wMm !== item.hMm && item.hMm <= fr.w && item.wMm <= fr.h) {
-        const leftoverH = fr.w - item.hMm;
-        const leftoverV = fr.h - item.wMm;
-        const shortSide = Math.min(leftoverH, leftoverV);
-        const areaFit = fr.w * fr.h - item.area;
-        if (
-          shortSide < bestShortSide ||
-          (shortSide === bestShortSide && areaFit < bestAreaFit)
-        ) {
+        const sc = scoreCandidate(fr, item.hMm, item.wMm);
+        if (isBetterScore(sc, bestScore)) {
           bestRectIdx = i;
           bestW = item.hMm;
           bestH = item.wMm;
           bestRotated = true;
-          bestShortSide = shortSide;
-          bestAreaFit = areaFit;
+          bestScore = sc;
         }
       }
     }
@@ -297,47 +396,26 @@ function runGuillotinePass(sheetW, sheetH, orderedItems, kerfMm, allowRotation) 
       color: item.color
     });
 
-    // Guillotine Split with explicit kerf clearance gap between adjacent cuts.
-    // Both resulting rectangles remain strictly disjoint and strictly inside `chosen`.
-    const remRightW = chosen.w - bestW - kerfMm;
-    const remBottomH = chosen.h - bestH - kerfMm;
+    // Exact endpoint calculation prevents any floating-point drift on fractional kerf (e.g. 0.2mm)
+    const xRight = (chosen.x + bestW) + kerfMm;
+    const remRightW = (chosen.x + chosen.w) - xRight;
+    const yBottom = (chosen.y + bestH) + kerfMm;
+    const remBottomH = (chosen.y + chosen.h) - yBottom;
     const splitHorizontally = remRightW <= remBottomH;
 
     if (splitHorizontally) {
-      // Horizontal cut along y = chosen.y + bestH
       if (remRightW > 0 && bestH > 0) {
-        freeRects.push({
-          x: chosen.x + bestW + kerfMm,
-          y: chosen.y,
-          w: remRightW,
-          h: bestH
-        });
+        freeRects.push({ x: xRight, y: chosen.y, w: remRightW, h: bestH });
       }
       if (chosen.w > 0 && remBottomH > 0) {
-        freeRects.push({
-          x: chosen.x,
-          y: chosen.y + bestH + kerfMm,
-          w: chosen.w,
-          h: remBottomH
-        });
+        freeRects.push({ x: chosen.x, y: yBottom, w: chosen.w, h: remBottomH });
       }
     } else {
-      // Vertical cut along x = chosen.x + bestW
       if (remRightW > 0 && chosen.h > 0) {
-        freeRects.push({
-          x: chosen.x + bestW + kerfMm,
-          y: chosen.y,
-          w: remRightW,
-          h: chosen.h
-        });
+        freeRects.push({ x: xRight, y: chosen.y, w: remRightW, h: chosen.h });
       }
       if (bestW > 0 && remBottomH > 0) {
-        freeRects.push({
-          x: chosen.x,
-          y: chosen.y + bestH + kerfMm,
-          w: bestW,
-          h: remBottomH
-        });
+        freeRects.push({ x: chosen.x, y: yBottom, w: bestW, h: remBottomH });
       }
     }
   }
@@ -346,48 +424,312 @@ function runGuillotinePass(sheetW, sheetH, orderedItems, kerfMm, allowRotation) 
 }
 
 /**
- * Multi-Part 2D Guillotine Bin-Packing Algorithm.
- * Accepts either a single offcut object ({ slot, mat, w, h, sheetHkd })
- * or an array of offcuts (in which case it selects the tightest-fitting offcut).
- *
- * @param {object|Array<object>} offcutOrList
- * @param {Array<{name: string, wMm: number, hMm: number, qty?: number}>} partsQueue
- * @param {{ kerfMm?: number, allowRotation?: boolean }} [options]
+ * Skyline Bottom-Left 2D Bin-Packing pass using exact segment endpoints [x1, x2, y].
+ * Raises the skyline monotonically over [x, (x + w) + kerfMm) to y = (y + h) + kerfMm,
+ * mathematically guaranteeing strict pairwise non-overlap with >= kerfMm clearance and exact bounds.
  */
-export function packPartsOnOffcut(offcutOrList, partsQueue, options = {}) {
-  if (Array.isArray(offcutOrList)) {
-    return selectBestOffcutForParts(offcutOrList, partsQueue, options).best;
+function runSkylineBottomLeftPass(sheetW, sheetH, orderedItems, kerfMm, allowRotation, edgeMargin = 0) {
+  const minX = edgeMargin;
+  const minY = edgeMargin;
+  const maxX = sheetW - edgeMargin;
+  const maxY = sheetH - edgeMargin;
+  const virtualMaxX = maxX + kerfMm;
+
+  const skyline = maxX > minX && maxY > minY
+    ? [{ x1: minX, x2: virtualMaxX, y: minY }]
+    : [];
+  const placements = [];
+  const unplaced = [];
+
+  const evalPlacementAt = (startIdx, pw, ph) => {
+    const sx = skyline[startIdx].x1;
+    if (sx + pw > maxX) return null;
+    const effX2 = Math.min(virtualMaxX, (sx + pw) + kerfMm);
+
+    let baseY = minY;
+    for (let j = startIdx; j < skyline.length; j++) {
+      const seg = skyline[j];
+      if (seg.x1 >= effX2) break;
+      if (seg.y > baseY) baseY = seg.y;
+    }
+    if (baseY + ph > maxY) return null;
+
+    // Compute wasted gap area underneath this placement to prefer flat seats
+    let wasted = 0;
+    for (let j = startIdx; j < skyline.length; j++) {
+      const seg = skyline[j];
+      if (seg.x1 >= effX2) break;
+      const ox1 = Math.max(sx, seg.x1);
+      const ox2 = Math.min(effX2, seg.x2);
+      if (ox2 > ox1) wasted += (baseY - seg.y) * (ox2 - ox1);
+    }
+
+    return { sx, baseY, topY: baseY + ph, effX2, wasted };
+  };
+
+  for (const item of orderedItems) {
+    let best = null;
+
+    const orientations = [{ w: item.wMm, h: item.hMm, rotated: false }];
+    if (allowRotation && item.wMm !== item.hMm) {
+      orientations.push({ w: item.hMm, h: item.wMm, rotated: true });
+    }
+
+    for (const ori of orientations) {
+      for (let i = 0; i < skyline.length; i++) {
+        const cand = evalPlacementAt(i, ori.w, ori.h);
+        if (!cand) continue;
+        if (
+          !best ||
+          cand.topY < best.topY ||
+          (cand.topY === best.topY && cand.sx < best.sx) ||
+          (cand.topY === best.topY && cand.sx === best.sx && cand.wasted < best.wasted)
+        ) {
+          best = { ...cand, w: ori.w, h: ori.h, rotated: ori.rotated };
+        }
+      }
+    }
+
+    if (!best) {
+      unplaced.push({
+        id: item.id,
+        partIndex: item.partIndex,
+        copyIndex: item.copyIndex,
+        name: item.name,
+        wMm: item.wMm,
+        hMm: item.hMm,
+        color: item.color,
+        reason: 'Exceeds remaining skyline space'
+      });
+      continue;
+    }
+
+    placements.push({
+      id: item.id,
+      partIndex: item.partIndex,
+      copyIndex: item.copyIndex,
+      name: item.name,
+      x: best.sx,
+      y: best.baseY,
+      w: best.w,
+      h: best.h,
+      origW: item.wMm,
+      origH: item.hMm,
+      rotated: best.rotated,
+      rotationDeg: best.rotated ? 90 : 0,
+      color: item.color
+    });
+
+    // Update skyline segments strictly over [best.sx, best.effX2] with new height = (best.baseY + best.h) + kerfMm
+    const nextY = (best.baseY + best.h) + kerfMm;
+    const updated = [];
+    let inserted = false;
+    for (const seg of skyline) {
+      if (seg.x2 <= best.sx) {
+        updated.push(seg);
+      } else if (seg.x1 >= best.effX2) {
+        if (!inserted) {
+          updated.push({ x1: best.sx, x2: best.effX2, y: nextY });
+          inserted = true;
+        }
+        updated.push(seg);
+      } else {
+        if (seg.x1 < best.sx) {
+          updated.push({ x1: seg.x1, x2: best.sx, y: seg.y });
+        }
+        if (!inserted) {
+          updated.push({ x1: best.sx, x2: best.effX2, y: nextY });
+          inserted = true;
+        }
+        if (seg.x2 > best.effX2) {
+          updated.push({ x1: best.effX2, x2: seg.x2, y: seg.y });
+        }
+      }
+    }
+    if (!inserted) {
+      updated.push({ x1: best.sx, x2: best.effX2, y: nextY });
+    }
+
+    // Merge consecutive skyline segments with identical y
+    skyline.length = 0;
+    for (const seg of updated) {
+      if (seg.x2 <= seg.x1) continue;
+      const prev = skyline[skyline.length - 1];
+      if (prev && prev.y === seg.y && prev.x2 === seg.x1) {
+        prev.x2 = seg.x2;
+      } else {
+        skyline.push(seg);
+      }
+    }
   }
 
-  const offcut = normalizeOffcut(offcutOrList || DEFAULT_OFFCUTS[0]);
-  const kerfMm = Math.max(0, Number(options.kerfMm ?? 3));
-  const allowRotation = options.allowRotation !== false;
-  const instances = expandPartsQueue(partsQueue);
+  // Derive visual leftover free rectangles above the skyline for canvas rendering
+  const freeRects = [];
+  for (const seg of skyline) {
+    const rx = seg.x1;
+    const rw = Math.min(maxX, seg.x2) - rx;
+    const ry = seg.y;
+    const rh = maxY - ry;
+    if (rw > 0 && rh > 0) {
+      freeRects.push({ x: rx, y: ry, w: rw, h: rh });
+    }
+  }
 
-  // Evaluate two deterministic FFD ordering strategies and keep the tighter layout
-  const byAreaDesc = [...instances].sort((a, b) => (b.area - a.area) || (b.maxSide - a.maxSide));
-  const byMaxSideDesc = [...instances].sort((a, b) => (b.maxSide - a.maxSide) || (b.area - a.area));
+  return { placements, unplaced, freeRects };
+}
 
-  const passA = runGuillotinePass(offcut.w, offcut.h, byAreaDesc, kerfMm, allowRotation);
-  const passB = runGuillotinePass(offcut.w, offcut.h, byMaxSideDesc, kerfMm, allowRotation);
+/**
+ * Naive row-by-row shelf baseline (input order, 0° only, no compaction) used to calculate
+ * exact % Material Saved vs Naive for single-sheet or multi-sheet jobs.
+ */
+function evaluateNaiveBaseline(sheetW, sheetH, instances, kerfMm) {
+  const sheetArea = Math.max(1, sheetW * sheetH);
+  if (!instances.length) {
+    return { sheetsUsed: 0, packedCount: 0, consumedAreaMm2: 0, utilizationPct: 0, unrotatableCount: 0 };
+  }
 
-  const areaA = passA.placements.reduce((s, p) => s + p.w * p.h, 0);
-  const areaB = passB.placements.reduce((s, p) => s + p.w * p.h, 0);
+  let sheetsUsed = 1;
+  let cursorX = 0;
+  let rowY = 0;
+  let rowH = 0;
+  let lastMaxX = 0;
+  let lastMaxY = 0;
+  let packedCount = 0;
+  let usedAreaMm2 = 0;
+  let unrotatableCount = 0;
 
-  const bestPass =
-    passB.placements.length > passA.placements.length ||
-    (passB.placements.length === passA.placements.length && areaB > areaA)
-      ? passB
-      : passA;
+  for (const item of instances) {
+    if (item.wMm > sheetW || item.hMm > sheetH) {
+      // Cannot fit in 0° orientation on this sheet without 90° auto-rotation
+      unrotatableCount++;
+      continue;
+    }
+    if (cursorX > 0 && cursorX + item.wMm > sheetW) {
+      rowY = (rowY + rowH) + kerfMm;
+      cursorX = 0;
+      rowH = 0;
+    }
+    if (rowY + item.hMm > sheetH) {
+      sheetsUsed++;
+      cursorX = 0;
+      rowY = 0;
+      rowH = 0;
+      lastMaxX = 0;
+      lastMaxY = 0;
+    }
+    const ex = cursorX + item.wMm;
+    const ey = rowY + item.hMm;
+    if (ex > lastMaxX) lastMaxX = ex;
+    if (ey > lastMaxY) lastMaxY = ey;
+    if (item.hMm > rowH) rowH = item.hMm;
+    cursorX = ex + kerfMm;
+    packedCount++;
+    usedAreaMm2 += item.area;
+  }
 
-  const usedAreaMm2 = bestPass.placements.reduce((sum, p) => sum + p.w * p.h, 0);
+  const lastSheetEnvelope = packedCount > 0 ? Math.max(1, lastMaxX * lastMaxY) : 0;
+  const effectiveSheets = (packedCount > 0 ? sheetsUsed : 0) + unrotatableCount;
+  const consumedAreaMm2 =
+    (packedCount > 0 ? (sheetsUsed - 1) * sheetArea + lastSheetEnvelope : 0) +
+    unrotatableCount * sheetArea;
+  const utilizationPct = effectiveSheets > 0
+    ? Number(Math.min(100, (usedAreaMm2 / (effectiveSheets * sheetArea)) * 100).toFixed(1))
+    : 0;
+
+  return {
+    sheetsUsed: effectiveSheets,
+    packedCount,
+    unrotatableCount,
+    consumedAreaMm2: Number(consumedAreaMm2.toFixed(1)),
+    utilizationPct
+  };
+}
+
+function pickBetterLayout(a, b) {
+  if (!a) return b;
+  if (b.placements.length !== a.placements.length) {
+    return b.placements.length > a.placements.length ? b : a;
+  }
+  if (b.usedAreaMm2 !== a.usedAreaMm2) {
+    return b.usedAreaMm2 > a.usedAreaMm2 ? b : a;
+  }
+  if (b.envelopeAreaMm2 !== a.envelopeAreaMm2) {
+    return b.envelopeAreaMm2 < a.envelopeAreaMm2 ? b : a;
+  }
+  return b.cutPathMm < a.cutPathMm ? b : a;
+}
+
+function runBestOfFourOnSingleSheet(offcut, instances, { kerfMm, allowRotation, kerfCompensate = false, laserMaterial = null }) {
+  const edgeMargin = kerfCompensate ? kerfMm / 2 : 0;
+  const orderings = [
+    [...instances].sort((a, b) => (b.area - a.area) || (b.maxSide - a.maxSide)),
+    [...instances].sort((a, b) => (b.maxSide - a.maxSide) || (b.area - a.area)),
+    [...instances].sort((a, b) => (b.perimeter - a.perimeter) || (b.area - a.area))
+  ];
+
+  const heuristicRunners = [
+    { name: 'Guillotine BSSF',     run: (ord) => runGuillotineHeuristicPass(offcut.w, offcut.h, ord, kerfMm, allowRotation, 'BSSF', edgeMargin) },
+    { name: 'Guillotine BAF',      run: (ord) => runGuillotineHeuristicPass(offcut.w, offcut.h, ord, kerfMm, allowRotation, 'BAF', edgeMargin) },
+    { name: 'Guillotine BLSF',     run: (ord) => runGuillotineHeuristicPass(offcut.w, offcut.h, ord, kerfMm, allowRotation, 'BLSF', edgeMargin) },
+    { name: 'Skyline Bottom-Left', run: (ord) => runSkylineBottomLeftPass(offcut.w, offcut.h, ord, kerfMm, allowRotation, edgeMargin) }
+  ];
+
   const offcutAreaMm2 = Math.max(1, offcut.w * offcut.h);
-  const utilizationPct = Number(Math.min(100, (usedAreaMm2 / offcutAreaMm2) * 100).toFixed(1));
+  const heuristicResults = [];
+  let winner = null;
+
+  for (const h of heuristicRunners) {
+    let bestForHeuristic = null;
+    for (const ord of orderings) {
+      const pass = h.run(ord);
+      const usedAreaMm2 = pass.placements.reduce((s, p) => s + p.w * p.h, 0);
+      const envelopeAreaMm2 = computeEnvelopeAreaMm2(pass.placements);
+      const cutPathMm = computeCutPathMm(pass.placements);
+      const evaluated = {
+        algorithm: h.name,
+        ...pass,
+        usedAreaMm2,
+        envelopeAreaMm2,
+        cutPathMm,
+        utilizationPct: Number(Math.min(100, (usedAreaMm2 / offcutAreaMm2) * 100).toFixed(1))
+      };
+      bestForHeuristic = pickBetterLayout(bestForHeuristic, evaluated);
+    }
+    heuristicResults.push(bestForHeuristic);
+    winner = pickBetterLayout(winner, bestForHeuristic);
+  }
+
+  const heuristicScores = heuristicResults.map((hr) => ({
+    name: hr.algorithm,
+    packedCount: hr.placements.length,
+    utilizationPct: hr.utilizationPct,
+    usedAreaMm2: hr.usedAreaMm2,
+    envelopeAreaMm2: Number(hr.envelopeAreaMm2.toFixed(1)),
+    cutPathMm: hr.cutPathMm,
+    won: hr.algorithm === winner.algorithm
+  }));
+
+  const usedAreaMm2 = winner.usedAreaMm2;
+  const utilizationPct = winner.utilizationPct;
   const wasteSavedCm2 = Number((usedAreaMm2 / 100).toFixed(1));
   const hkdSaved = Number(((wasteSavedCm2 / VIRGIN_AREA_CM2) * offcut.sheetHkd).toFixed(2));
-  const virginSheetSparedHkd = bestPass.placements.length > 0 ? offcut.sheetHkd : 0;
+  const virginSheetSparedHkd = winner.placements.length > 0 ? offcut.sheetHkd : 0;
   const massKg = (wasteSavedCm2 * offcut.spec.thicknessCm * offcut.spec.density) / 1000;
   const co2SavedKg = Number((massKg * offcut.spec.ef).toFixed(3));
+  const cutPathMm = winner.cutPathMm;
+  const laserCutTime = estimateLaserCutTime(cutPathMm, laserMaterial || offcut.mat, winner.placements.length);
+
+  // Exact % Material Saved vs Naive baseline on the packed items
+  const packedInstances = winner.placements.map((p) => ({
+    wMm: p.origW,
+    hMm: p.origH,
+    area: p.origW * p.origH
+  }));
+  const naiveBaseline = evaluateNaiveBaseline(offcut.w, offcut.h, packedInstances, kerfMm);
+  const optConsumedMm2 = winner.envelopeAreaMm2;
+  const materialSavedVsNaivePct = naiveBaseline.consumedAreaMm2 > 0
+    ? Number(Math.max(0, ((naiveBaseline.consumedAreaMm2 - optConsumedMm2) / naiveBaseline.consumedAreaMm2) * 100).toFixed(1))
+    : 0;
 
   return {
     offcut: {
@@ -397,16 +739,259 @@ export function packPartsOnOffcut(offcutOrList, partsQueue, options = {}) {
       h: offcut.h,
       sheetHkd: offcut.sheetHkd
     },
-    placements: bestPass.placements,
-    unplaced: bestPass.unplaced,
-    freeRects: bestPass.freeRects,
+    algorithm: winner.algorithm,
+    heuristicScores,
+    placements: winner.placements,
+    unplaced: winner.unplaced,
+    freeRects: winner.freeRects,
     totalPartsRequested: instances.length,
-    packedCount: bestPass.placements.length,
-    allFit: instances.length > 0 && bestPass.unplaced.length === 0,
+    packedCount: winner.placements.length,
+    allFit: instances.length > 0 && winner.unplaced.length === 0,
     kerfMm,
+    kerfCompensated: Boolean(kerfCompensate),
     usedAreaMm2,
+    envelopeAreaMm2: Number(winner.envelopeAreaMm2.toFixed(1)),
     offcutAreaMm2,
     utilizationPct,
+    naiveBaseline,
+    materialSavedVsNaivePct,
+    cutPathMm,
+    laserCutTime,
+    wasteSavedCm2,
+    hkdSaved,
+    virginSheetSparedHkd,
+    co2SavedKg
+  };
+}
+
+/**
+ * Best-of-4 Multi-Heuristic 2D Bin-Packing Algorithm (v5.0).
+ * Evaluates Guillotine BSSF, Guillotine BAF, Guillotine BLSF & Skyline Bottom-Left.
+ * Accepts either a single offcut object ({ slot, mat, w, h, sheetHkd })
+ * or an array of offcuts (in which case it selects the tightest-fitting offcut).
+ *
+ * @param {object|Array<object>} offcutOrList
+ * @param {Array<{name: string, wMm: number, hMm: number, qty?: number}>} partsQueue
+ * @param {{ kerfMm?: number, allowRotation?: boolean, kerfCompensate?: boolean, laserMaterial?: string, multiSheet?: boolean }} [options]
+ */
+export function packPartsOnOffcut(offcutOrList, partsQueue, options = {}) {
+  if (options.multiSheet) {
+    return packPartsMultiSheet(offcutOrList, partsQueue, options);
+  }
+  if (Array.isArray(offcutOrList)) {
+    return selectBestOffcutForParts(offcutOrList, partsQueue, options).best;
+  }
+
+  const offcut = normalizeOffcut(offcutOrList || DEFAULT_OFFCUTS[0]);
+  const kerfMm = Math.max(0, Number(options.kerfMm ?? DEFAULT_LASER_KERF_MM));
+  const allowRotation = options.allowRotation !== false;
+  const instances = expandPartsQueue(partsQueue);
+
+  return runBestOfFourOnSingleSheet(offcut, instances, {
+    kerfMm,
+    allowRotation,
+    kerfCompensate: Boolean(options.kerfCompensate),
+    laserMaterial: options.laserMaterial || null
+  });
+}
+
+/**
+ * Automatic Multi-Sheet Overflow Bin Splitting using Best-of-4 Multi-Heuristic Optimizer.
+ * - When given a single offcut template, spawns additional sheets of the same size for overflow parts.
+ * - When given a rack pool (Array of offcuts), picks the tightest offcut per sheet and consumes
+ *   subsequent rack offcuts automatically (optionally falling back to a 900x600 virgin sheet).
+ * Parts physically larger than any available sheet stay cleanly reported in `unplaced`.
+ */
+export function packPartsMultiSheet(offcutOrPool, partsQueue, options = {}) {
+  const kerfMm = Math.max(0, Number(options.kerfMm ?? DEFAULT_LASER_KERF_MM));
+  const allowRotation = options.allowRotation !== false;
+  const kerfCompensate = Boolean(options.kerfCompensate);
+  const edgeMargin = kerfCompensate ? kerfMm / 2 : 0;
+  const laserMaterial = options.laserMaterial || null;
+  const maxSheets = Math.max(1, Math.min(16, Number(options.maxSheets ?? 12)));
+  const isPool = Array.isArray(offcutOrPool);
+  const matFilter = options.matFilter || 'ALL';
+
+  let availablePool = isPool
+    ? offcutOrPool
+        .filter((o) => matFilter === 'ALL' || o.mat === matFilter)
+        .map(normalizeOffcut)
+    : [];
+  const templateSheet = !isPool
+    ? normalizeOffcut(offcutOrPool || DEFAULT_OFFCUTS[0])
+    : (availablePool[0] || normalizeOffcut(DEFAULT_OFFCUTS[0]));
+
+  const allInstances = expandPartsQueue(partsQueue);
+  let remaining = [...allInstances];
+  const sheets = [];
+  const oversized = [];
+
+  const fitsSheetDimensions = (item, sheet) => {
+    const uw = sheet.w - edgeMargin * 2;
+    const uh = sheet.h - edgeMargin * 2;
+    return (item.wMm <= uw && item.hMm <= uh) || (allowRotation && item.hMm <= uw && item.wMm <= uh);
+  };
+
+  while (remaining.length > 0 && sheets.length < maxSheets) {
+    let chosenSheet = null;
+    let bestRes = null;
+
+    if (isPool && availablePool.length > 0) {
+      const candidates = availablePool.map((o, idx) => ({
+        idx,
+        res: runBestOfFourOnSingleSheet(o, remaining, { kerfMm, allowRotation, kerfCompensate, laserMaterial })
+      }));
+      candidates.sort((a, b) => {
+        if (a.res.allFit !== b.res.allFit) return a.res.allFit ? -1 : 1;
+        if (a.res.packedCount !== b.res.packedCount) return b.res.packedCount - a.res.packedCount;
+        if (a.res.utilizationPct !== b.res.utilizationPct) return b.res.utilizationPct - a.res.utilizationPct;
+        return a.res.offcutAreaMm2 - b.res.offcutAreaMm2;
+      });
+      if (candidates[0] && candidates[0].res.packedCount > 0) {
+        bestRes = candidates[0].res;
+        chosenSheet = availablePool.splice(candidates[0].idx, 1)[0];
+      }
+    }
+
+    if (!bestRes) {
+      // Either single-sheet template mode OR scrap pool exhausted -> clone template or virgin fallback
+      const nextSheet = isPool && options.fallbackToVirgin !== false
+        ? normalizeOffcut({
+            slot: `VIRGIN-${sheets.length + 1}`,
+            mat: templateSheet.mat,
+            w: VIRGIN_SHEET_W_MM,
+            h: VIRGIN_SHEET_H_MM,
+            sheetHkd: templateSheet.sheetHkd
+          })
+        : {
+            ...templateSheet,
+            slot: sheets.length === 0 ? templateSheet.slot : `${templateSheet.slot} #${sheets.length + 1}`
+          };
+
+      // Filter out items that physically cannot fit even on a fresh sheet
+      const fitable = [];
+      for (const item of remaining) {
+        if (fitsSheetDimensions(item, nextSheet)) {
+          fitable.push(item);
+        } else {
+          oversized.push({
+            id: item.id,
+            partIndex: item.partIndex,
+            copyIndex: item.copyIndex,
+            name: item.name,
+            wMm: item.wMm,
+            hMm: item.hMm,
+            color: item.color,
+            reason: `Exceeds sheet bounds (${nextSheet.w}×${nextSheet.h}mm)`
+          });
+        }
+      }
+      remaining = fitable;
+      if (!remaining.length) break;
+
+      bestRes = runBestOfFourOnSingleSheet(nextSheet, remaining, {
+        kerfMm,
+        allowRotation,
+        kerfCompensate,
+        laserMaterial
+      });
+      chosenSheet = nextSheet;
+      if (bestRes.packedCount === 0) {
+        for (const u of bestRes.unplaced) oversized.push(u);
+        break;
+      }
+    }
+
+    sheets.push({
+      sheetNumber: sheets.length + 1,
+      ...bestRes
+    });
+
+    const placedIds = new Set(bestRes.placements.map((p) => p.id));
+    remaining = remaining.filter((item) => !placedIds.has(item.id));
+  }
+
+  // Any leftover items after maxSheets cap remain unplaced
+  for (const item of remaining) {
+    oversized.push({
+      id: item.id,
+      partIndex: item.partIndex,
+      copyIndex: item.copyIndex,
+      name: item.name,
+      wMm: item.wMm,
+      hMm: item.hMm,
+      color: item.color,
+      reason: 'Max sheet limit reached'
+    });
+  }
+
+  // Ensure at least 1 sheet summary even if queue is empty or all parts oversized
+  if (sheets.length === 0) {
+    const emptyRes = runBestOfFourOnSingleSheet(templateSheet, [], {
+      kerfMm,
+      allowRotation,
+      kerfCompensate,
+      laserMaterial
+    });
+    return {
+      ...emptyRes,
+      sheets: [{ sheetNumber: 1, ...emptyRes }],
+      sheetCount: 1,
+      isMultiSheet: false,
+      totalPartsRequested: allInstances.length,
+      unplaced: oversized,
+      allFit: false
+    };
+  }
+
+  const primary = sheets[0];
+  const packedCount = sheets.reduce((s, sh) => s + sh.packedCount, 0);
+  const usedAreaMm2 = sheets.reduce((s, sh) => s + sh.usedAreaMm2, 0);
+  const totalSheetAreaMm2 = sheets.reduce((s, sh) => s + sh.offcutAreaMm2, 0);
+  const utilizationPct = Number(Math.min(100, (usedAreaMm2 / Math.max(1, totalSheetAreaMm2)) * 100).toFixed(1));
+  const wasteSavedCm2 = Number((usedAreaMm2 / 100).toFixed(1));
+  const hkdSaved = Number(sheets.reduce((s, sh) => s + sh.hkdSaved, 0).toFixed(2));
+  const virginSheetSparedHkd = sheets.reduce((s, sh) => s + (sh.offcut.slot.startsWith('VIRGIN-') ? 0 : sh.virginSheetSparedHkd), 0);
+  const co2SavedKg = Number(sheets.reduce((s, sh) => s + sh.co2SavedKg, 0).toFixed(3));
+  const cutPathMm = Number(sheets.reduce((s, sh) => s + sh.cutPathMm, 0).toFixed(1));
+  const laserCutTime = estimateLaserCutTime(cutPathMm, laserMaterial || primary.offcut.mat, packedCount);
+
+  // Aggregate naive vs optimized consumed area across all sheets
+  const allPackedInstances = sheets.flatMap((sh) =>
+    sh.placements.map((p) => ({ wMm: p.origW, hMm: p.origH, area: p.origW * p.origH }))
+  );
+  const naiveBaseline = evaluateNaiveBaseline(primary.offcut.w, primary.offcut.h, allPackedInstances, kerfMm);
+  const optConsumedMm2 = sheets.reduce((acc, sh, idx) => {
+    const isLast = idx === sheets.length - 1;
+    return acc + (isLast ? sh.envelopeAreaMm2 : sh.offcutAreaMm2);
+  }, 0);
+  const materialSavedVsNaivePct = naiveBaseline.consumedAreaMm2 > 0
+    ? Number(Math.max(0, ((naiveBaseline.consumedAreaMm2 - optConsumedMm2) / naiveBaseline.consumedAreaMm2) * 100).toFixed(1))
+    : 0;
+
+  return {
+    offcut: primary.offcut,
+    algorithm: primary.algorithm,
+    heuristicScores: primary.heuristicScores,
+    placements: primary.placements,
+    freeRects: primary.freeRects,
+    sheets,
+    sheetCount: sheets.length,
+    isMultiSheet: sheets.length > 1,
+    totalPartsRequested: allInstances.length,
+    packedCount,
+    unplaced: oversized,
+    allFit: allInstances.length > 0 && oversized.length === 0,
+    kerfMm,
+    kerfCompensated: kerfCompensate,
+    usedAreaMm2,
+    offcutAreaMm2: primary.offcutAreaMm2,
+    totalSheetAreaMm2,
+    utilizationPct,
+    naiveBaseline,
+    materialSavedVsNaivePct,
+    cutPathMm,
+    laserCutTime,
     wasteSavedCm2,
     hkdSaved,
     virginSheetSparedHkd,
@@ -424,7 +1009,7 @@ export function selectBestOffcutForParts(offcuts, partsQueue, options = {}) {
     .filter((o) => matFilter === 'ALL' || o.mat === matFilter);
 
   const candidates = (pool.length > 0 ? pool : DEFAULT_OFFCUTS).map((offcut) =>
-    packPartsOnOffcut(offcut, partsQueue, options)
+    packPartsOnOffcut(offcut, partsQueue, { ...options, multiSheet: false })
   );
 
   candidates.sort((a, b) => {
@@ -441,79 +1026,175 @@ export function selectBestOffcutForParts(offcuts, partsQueue, options = {}) {
 }
 
 // ============================================================================
-// 2B. LASER-CUTTER 1:1 MM .SVG & AUTOCAD R12 .DXF VECTOR EXPORTERS (v4.5)
+// 2B. KERF-COMPENSATED & MULTI-SHEET 1:1 MM .SVG & AUTOCAD R12 .DXF EXPORTERS (v5.0)
 // ============================================================================
+
+function computeExportRect(p, sheetW, sheetH, kerfMm, kerfCompensate) {
+  const x = Number(p.x);
+  const y = Number(p.y);
+  const w = Number(p.w);
+  const h = Number(p.h);
+  if (!kerfCompensate || !(kerfMm > 0)) {
+    return { x, y, w, h };
+  }
+  const half = kerfMm / 2;
+  const dxLeft = Math.min(half, x);
+  const dyTop = Math.min(half, y);
+  const dxRight = Math.min(half, Math.max(0, sheetW - (x + w)));
+  const dyBottom = Math.min(half, Math.max(0, sheetH - (y + h)));
+  return {
+    x: Number((x - dxLeft).toFixed(4)),
+    y: Number((y - dyTop).toFixed(4)),
+    w: Number((w + dxLeft + dxRight).toFixed(4)),
+    h: Number((h + dyTop + dyBottom).toFixed(4))
+  };
+}
+
+function resolveExportSheets(result, options = {}) {
+  const hasSheets = Array.isArray(result?.sheets) && result.sheets.length > 0;
+  if (hasSheets && options.exportAllSheets) {
+    return result.sheets;
+  }
+  if (hasSheets) {
+    const idx = Math.max(0, Math.min(result.sheets.length - 1, Number(options.sheetIndex ?? 0) || 0));
+    return [result.sheets[idx]];
+  }
+  return [result];
+}
 
 /**
  * Generates an exact 1:1 millimeter cut-ready SVG for PolyU IC Epilog / Trotec laser cutters.
- * Cut paths use #FF0000 stroke with 0.01mm hairline width; sheet perimeter & labels stay separate.
+ * Cut paths use #FF0000 stroke with 0.01mm hairline width; supports kerf-compensated coordinates
+ * and single-sheet or combined multi-sheet export.
  */
-export function generateNestingSvg(result) {
+export function generateNestingSvg(result, options = {}) {
   if (!result || !result.offcut) {
     throw new TypeError('Valid nesting result with offcut is required for SVG export.');
   }
-  const sheetW = Number(result.offcut.w) || 0;
-  const sheetH = Number(result.offcut.h) || 0;
-  const slot = String(result.offcut.slot || 'SCRAP').replace(/[<>&"]/g, '');
-  const mat = String(result.offcut.mat || 'Unknown').replace(/[<>&"]/g, '');
-  const kerfMm = Number(result.kerfMm ?? 0);
-  const placements = Array.isArray(result.placements) ? result.placements : [];
+  const sheets = resolveExportSheets(result, options);
+  const kerfMm = Number(options.kerfMm ?? result.kerfMm ?? 0);
+  const kerfCompensate = Boolean(options.kerfCompensate ?? result.kerfCompensated);
+  const sheetGapMm = Math.max(0, Number(options.sheetGapMm ?? 20));
 
-  const cutRects = placements.map((p, idx) => {
-    const x = Number(p.x).toFixed(3);
-    const y = Number(p.y).toFixed(3);
-    const w = Number(p.w).toFixed(3);
-    const h = Number(p.h).toFixed(3);
-    const label = String(p.name || `Part_${idx + 1}`).replace(/[<>&"]/g, '');
-    return `    <rect id="part-${idx + 1}" data-name="${label}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#FF0000" stroke-width="0.01mm"/>`;
+  let totalW = 0;
+  let maxH = 0;
+  const offsets = [];
+  for (let i = 0; i < sheets.length; i++) {
+    const sw = Number(sheets[i].offcut.w) || 0;
+    const sh = Number(sheets[i].offcut.h) || 0;
+    offsets.push(totalW);
+    totalW += sw + (i < sheets.length - 1 ? sheetGapMm : 0);
+    if (sh > maxH) maxH = sh;
+  }
+
+  let partCounter = 0;
+  const sheetBlocks = sheets.map((sh, sIdx) => {
+    const ox = offsets[sIdx];
+    const sheetW = Number(sh.offcut.w) || 0;
+    const sheetH = Number(sh.offcut.h) || 0;
+    const slot = String(sh.offcut.slot || `SHEET-${sIdx + 1}`).replace(/[<>&"]/g, '');
+    const placements = Array.isArray(sh.placements) ? sh.placements : [];
+
+    const cutRects = placements.map((p) => {
+      partCounter++;
+      const rect = computeExportRect(p, sheetW, sheetH, kerfMm, kerfCompensate);
+      const x = (ox + rect.x).toFixed(3);
+      const y = rect.y.toFixed(3);
+      const w = rect.w.toFixed(3);
+      const h = rect.h.toFixed(3);
+      const label = String(p.name || `Part_${partCounter}`).replace(/[<>&"]/g, '');
+      const kerfAttr = kerfCompensate ? ` data-kerf-compensated="true" data-kerf-mm="${kerfMm}"` : '';
+      return `    <rect id="part-${partCounter}" data-sheet="${sIdx + 1}" data-name="${label}"${kerfAttr} x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#FF0000" stroke-width="0.01mm"/>`;
+    }).join('\n');
+
+    const labelNodes = placements.map((p) => {
+      const rect = computeExportRect(p, sheetW, sheetH, kerfMm, kerfCompensate);
+      const cx = (ox + rect.x + rect.w / 2).toFixed(2);
+      const cy = (rect.y + rect.h / 2).toFixed(2);
+      const label = String(p.name || 'Part').replace(/[<>&"]/g, '');
+      const rot = p.rotated ? ' R90' : '';
+      const fontSize = Math.max(2.6, Math.min(5.2, Math.min(p.w, p.h) * 0.14)).toFixed(2);
+      return `    <text x="${cx}" y="${cy}" font-family="Helvetica, Arial, sans-serif" font-size="${fontSize}" fill="#000000" text-anchor="middle" dominant-baseline="middle">${label} (${p.w}x${p.h}mm${rot})</text>`;
+    }).join('\n');
+
+    return [
+      `  <g id="sheet-${sIdx + 1}" data-slot="${slot}">`,
+      `    <g id="sheet-boundary-${sIdx + 1}" data-layer="SHEET">`,
+      `      <rect x="${ox}" y="0" width="${sheetW}" height="${sheetH}" fill="none" stroke="#0000FF" stroke-width="0.05mm" stroke-dasharray="2 2"/>`,
+      `    </g>`,
+      `    <g id="laser-cut-paths-${sIdx + 1}" data-layer="CUT">`,
+      cutRects,
+      `    </g>`,
+      `    <g id="engrave-labels-${sIdx + 1}" data-layer="ENGRAVE">`,
+      labelNodes,
+      `    </g>`,
+      `  </g>`
+    ].join('\n');
   }).join('\n');
 
-  const labelNodes = placements.map((p) => {
-    const cx = (Number(p.x) + Number(p.w) / 2).toFixed(2);
-    const cy = (Number(p.y) + Number(p.h) / 2).toFixed(2);
-    const label = String(p.name || 'Part').replace(/[<>&"]/g, '');
-    const rot = p.rotated ? ' R90' : '';
-    const fontSize = Math.max(2.6, Math.min(5.2, Math.min(p.w, p.h) * 0.14)).toFixed(2);
-    return `    <text x="${cx}" y="${cy}" font-family="Helvetica, Arial, sans-serif" font-size="${fontSize}" fill="#000000" text-anchor="middle" dominant-baseline="middle">${label} (${p.w}x${p.h}mm${rot})</text>`;
-  }).join('\n');
+  const first = sheets[0];
+  const slotMeta = String(first.offcut.slot || 'SCRAP').replace(/[<>&"]/g, '');
+  const matMeta = String(first.offcut.mat || 'Unknown').replace(/[<>&"]/g, '');
+  const algoMeta = String(result.algorithm || first.algorithm || 'Best-of-4').replace(/[<>&"]/g, '');
 
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<!-- MakerLens PolyU IC v4.5 Laser-Cut File | Slot: ${slot} | Material: ${mat} | Kerf: ${kerfMm}mm | Util: ${result.utilizationPct ?? 0}% -->`,
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetW}mm" height="${sheetH}mm" viewBox="0 0 ${sheetW} ${sheetH}">`,
-    `  <g id="sheet-boundary" data-layer="SHEET">`,
-    `    <rect x="0" y="0" width="${sheetW}" height="${sheetH}" fill="none" stroke="#0000FF" stroke-width="0.05mm" stroke-dasharray="2 2"/>`,
-    `  </g>`,
-    `  <g id="laser-cut-paths" data-layer="CUT">`,
-    cutRects,
-    `  </g>`,
-    `  <g id="engrave-labels" data-layer="ENGRAVE">`,
-    labelNodes,
-    `  </g>`,
+    `<!-- MakerLens PolyU IC v5.0 Laser-Cut File | Sheets: ${sheets.length} | Slot: ${slotMeta} | Material: ${matMeta} | Algo: ${algoMeta} | Kerf: ${kerfMm}mm (${kerfCompensate ? 'compensated' : 'nominal'}) | Util: ${result.utilizationPct ?? 0}% -->`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}mm" height="${maxH}mm" viewBox="0 0 ${totalW} ${maxH}">`,
+    sheetBlocks,
     `</svg>`
   ].join('\n');
 }
 
 /**
- * Generates a clean AutoCAD R12 (AC1009) ASCII .DXF file with 1:1 mm coordinates,
- * bottom-left CAD origin (Y-flipped), SHEET layer (ACI 5 blue), and CUT layer (ACI 1 red)
- * using universal R12 LINE entities compatible with Epilog, Trotec, LightBurn & LibreCAD.
+ * Generates individual 1:1 mm cut-ready .SVG files for every sheet in a multi-sheet nesting run.
  */
-export function generateNestingDxf(result) {
+export function generateMultiSheetNestingSvgs(result, options = {}) {
+  const sheets = Array.isArray(result?.sheets) && result.sheets.length > 0 ? result.sheets : [result];
+  return sheets.map((sh, idx) => {
+    const slotSlug = String(sh.offcut.slot || `sheet-${idx + 1}`).toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+    return {
+      sheetNumber: idx + 1,
+      slot: sh.offcut.slot,
+      filename: `makerlens-s${idx + 1}-${slotSlug}-${sh.offcut.w}x${sh.offcut.h}mm.svg`,
+      svg: generateNestingSvg(sh, { ...options, exportAllSheets: false, sheetIndex: 0 })
+    };
+  });
+}
+
+/**
+ * Generates a clean AutoCAD R12 (AC1009) ASCII .DXF file with 1:1 mm coordinates,
+ * bottom-left CAD origin (Y-flipped), SHEET layer (ACI 5 blue), and CUT layer (ACI 1 red).
+ * Supports kerf-compensated cut paths and single-sheet or combined multi-sheet export.
+ */
+export function generateNestingDxf(result, options = {}) {
   if (!result || !result.offcut) {
     throw new TypeError('Valid nesting result with offcut is required for DXF export.');
   }
-  const sheetW = Number(result.offcut.w) || 0;
-  const sheetH = Number(result.offcut.h) || 0;
-  const placements = Array.isArray(result.placements) ? result.placements : [];
+  const sheets = resolveExportSheets(result, options);
+  const kerfMm = Number(options.kerfMm ?? result.kerfMm ?? 0);
+  const kerfCompensate = Boolean(options.kerfCompensate ?? result.kerfCompensated);
+  const sheetGapMm = Math.max(0, Number(options.sheetGapMm ?? 20));
+
+  let totalW = 0;
+  let maxH = 0;
+  const offsets = [];
+  for (let i = 0; i < sheets.length; i++) {
+    const sw = Number(sheets[i].offcut.w) || 0;
+    const sh = Number(sheets[i].offcut.h) || 0;
+    offsets.push(totalW);
+    totalW += sw + (i < sheets.length - 1 ? sheetGapMm : 0);
+    if (sh > maxH) maxH = sh;
+  }
 
   const lines = [
+    '999', `MakerLens PolyU IC v5.0 | Sheets=${sheets.length} | Kerf=${kerfMm}mm | KerfCompensated=${kerfCompensate}`,
     '0', 'SECTION',
     '2', 'HEADER',
     '9', '$ACADVER', '1', 'AC1009',
     '9', '$INSUNITS', '70', '4',
     '9', '$EXTMIN', '10', '0.000', '20', '0.000', '30', '0.000',
-    '9', '$EXTMAX', '10', sheetW.toFixed(3), '20', sheetH.toFixed(3), '30', '0.000',
+    '9', '$EXTMAX', '10', totalW.toFixed(3), '20', maxH.toFixed(3), '30', '0.000',
     '0', 'ENDSEC',
     '0', 'SECTION',
     '2', 'TABLES',
@@ -549,20 +1230,41 @@ export function generateNestingDxf(result) {
     pushLine(layer, color, x, y + h, x, y);
   };
 
-  // Stock sheet reference boundary (Layer SHEET, blue)
-  pushRect('SHEET', 5, 0, 0, sheetW, sheetH);
+  sheets.forEach((sh, sIdx) => {
+    const ox = offsets[sIdx];
+    const sheetW = Number(sh.offcut.w) || 0;
+    const sheetH = Number(sh.offcut.h) || 0;
+    const placements = Array.isArray(sh.placements) ? sh.placements : [];
 
-  // Packed parts converted from top-left screen coords to bottom-left CAD coords (Layer CUT, red)
-  for (const p of placements) {
-    const x = Number(p.x);
-    const w = Number(p.w);
-    const h = Number(p.h);
-    const cadY = sheetH - (Number(p.y) + h);
-    pushRect('CUT', 1, x, cadY, w, h);
-  }
+    // Stock sheet reference boundary (Layer SHEET, blue)
+    pushRect('SHEET', 5, ox, 0, sheetW, sheetH);
+
+    // Packed parts converted from top-left screen coords to bottom-left CAD coords (Layer CUT, red)
+    for (const p of placements) {
+      const rect = computeExportRect(p, sheetW, sheetH, kerfMm, kerfCompensate);
+      const cadY = sheetH - (rect.y + rect.h);
+      pushRect('CUT', 1, ox + rect.x, cadY, rect.w, rect.h);
+    }
+  });
 
   lines.push('0', 'ENDSEC', '0', 'EOF', '');
   return lines.join('\r\n');
+}
+
+/**
+ * Generates individual AutoCAD R12 .DXF files for every sheet in a multi-sheet nesting run.
+ */
+export function generateMultiSheetNestingDxfs(result, options = {}) {
+  const sheets = Array.isArray(result?.sheets) && result.sheets.length > 0 ? result.sheets : [result];
+  return sheets.map((sh, idx) => {
+    const slotSlug = String(sh.offcut.slot || `sheet-${idx + 1}`).toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+    return {
+      sheetNumber: idx + 1,
+      slot: sh.offcut.slot,
+      filename: `makerlens-s${idx + 1}-${slotSlug}-${sh.offcut.w}x${sh.offcut.h}mm-r12.dxf`,
+      dxf: generateNestingDxf(sh, { ...options, exportAllSheets: false, sheetIndex: 0 })
+    };
+  });
 }
 
 // ============================================================================

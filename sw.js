@@ -1,12 +1,12 @@
 /**
- * MakerLens v3.0 — Offline-First PWA Service Worker
+ * MakerLens v5.0 — Offline-First PWA Service Worker
  * PolyU Industrial Centre (IC) IE Maker Lab Solutions Challenge 2026/27 (Entry IEML-CHA-22)
  *
  * Ensures bench tablets & student smartphones in PolyU IC basement bays retain instant
- * access to tool locations, machine SOP safety gates, CV offcut sizing, 2D multi-part
- * guillotine nesting, and scannable bench QR deep-links during Wi-Fi drops.
+ * access to tool locations, machine SOP safety gates, CV offcut sizing, Best-of-4 2D
+ * multi-sheet nesting, kerf-compensated SVG/DXF export, and scannable bench QR deep-links.
  */
-const CACHE_NAME = 'makerlens-v45';
+const CACHE_NAME = 'makerlens-v50';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

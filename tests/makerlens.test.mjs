@@ -9,13 +9,20 @@ import { fileURLToPath } from 'node:url';
 import {
   VIRGIN_AREA_CM2,
   PILOT_BOM_HKD,
+  DEFAULT_LASER_KERF_MM,
+  LASER_CUT_PROFILES,
+  NESTING_HEURISTICS,
   DEFAULT_OFFCUTS,
   IC_BENCH_ZONES,
   evaluateSinglePartFit,
+  estimateLaserCutTime,
   packPartsOnOffcut,
+  packPartsMultiSheet,
   selectBestOffcutForParts,
   generateNestingSvg,
+  generateMultiSheetNestingSvgs,
   generateNestingDxf,
+  generateMultiSheetNestingDxfs,
   encodeQrMatrix,
   generateBenchQrSvg,
   buildBenchZoneUrl,
@@ -255,12 +262,12 @@ test('7. IC Technician ROI & Pilot BOM (HK$2,360) payback math', () => {
   assert.ok(high.combinedPaybackWks < base.combinedPaybackWks);
 });
 
-test('8. Service Worker sw.js syntax & makerlens-v45 precache list', () => {
+test('8. Service Worker sw.js syntax & makerlens-v50 precache list', () => {
   const swPath = path.join(ROOT, 'sw.js');
   execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
 
   const swSrc = fs.readFileSync(swPath, 'utf8');
-  assert.match(swSrc, /const CACHE_NAME\s*=\s*['"]makerlens-v45['"]/);
+  assert.match(swSrc, /const CACHE_NAME\s*=\s*['"]makerlens-v50['"]/);
   assert.ok(swSrc.includes('./js/nesting-and-qr.js'), 'sw.js must precache ./js/nesting-and-qr.js');
   assert.ok(swSrc.includes('./assets/makerlens_nb3_2k_hero.jpg'), 'sw.js must precache ./assets/makerlens_nb3_2k_hero.jpg');
 });
@@ -344,4 +351,152 @@ test('11. v4.5 Cut-ready 1:1 mm laser-cutter .SVG and AutoCAD R12 .DXF exporters
   assert.equal((dxf.match(/\r\nLINE\r\n/g) || []).length, 16);
   assert.ok(dxf.includes('CUT'));
   assert.ok(dxf.includes('SHEET'));
+});
+
+test('12. v5.0 Best-of-4 Multi-Heuristic Optimizer (BSSF/BAF/BLSF/Skyline), 0.2mm default kerf & naive comparison', () => {
+  assert.equal(DEFAULT_LASER_KERF_MM, 0.2);
+  assert.deepEqual(NESTING_HEURISTICS, [
+    'Guillotine BSSF',
+    'Guillotine BAF',
+    'Guillotine BLSF',
+    'Skyline Bottom-Left'
+  ]);
+
+  const offcut = { slot: 'SCRAP-A18', mat: '3mm Clear Cast Acrylic', w: 380, h: 250, sheetHkd: 135 };
+  const queue = [
+    { name: 'Long Beam',  wMm: 65,  hMm: 215, qty: 1 }, // benefits from 90° auto-rotation
+    { name: 'Base Plate', wMm: 150, hMm: 100, qty: 1 },
+    { name: 'Side Rib',   wMm: 95,  hMm: 52,  qty: 3 },
+    { name: 'Clamp',      wMm: 55,  hMm: 35,  qty: 2 }
+  ];
+
+  // Omitting kerfMm must default to 0.2mm laser kerf
+  const res = packPartsOnOffcut(offcut, queue, { allowRotation: true });
+  assert.equal(res.kerfMm, 0.2);
+  assert.equal(res.allFit, true);
+  assert.equal(res.packedCount, 7);
+  assert.ok(NESTING_HEURISTICS.includes(res.algorithm), `Unexpected winner: ${res.algorithm}`);
+  assert.equal(res.heuristicScores.length, 4);
+  assert.equal(res.heuristicScores.filter((h) => h.won).length, 1);
+
+  // Strict zero-overlap + 0.2mm kerf & sheet bounds across all 7 placements
+  for (const p of res.placements) {
+    assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= offcut.w && p.y + p.h <= offcut.h);
+  }
+  for (let i = 0; i < res.placements.length; i++) {
+    for (let j = i + 1; j < res.placements.length; j++) {
+      const a = res.placements[i];
+      const b = res.placements[j];
+      const sepX = (a.x + a.w + 0.2 <= b.x) || (b.x + b.w + 0.2 <= a.x);
+      const sepY = (a.y + a.h + 0.2 <= b.y) || (b.y + b.h + 0.2 <= a.y);
+      assert.ok(sepX || sepY, `0.2mm kerf/overlap violation between ${a.name} and ${b.name}`);
+    }
+  }
+
+  // Exact % Material Saved vs Naive (>0%) & exact total cut path length (mm)
+  assert.ok(res.materialSavedVsNaivePct > 0, `Expected >0% material saved vs naive, got ${res.materialSavedVsNaivePct}`);
+  const expectedCutPath = 2 * (65 + 215) + 2 * (150 + 100) + 3 * 2 * (95 + 52) + 2 * 2 * (55 + 35);
+  assert.equal(res.cutPathMm, expectedCutPath);
+});
+
+test('13. v5.0 PolyU IC Epilog/Trotec Laser Cut Time estimator (3mm Acrylic / 3mm Plywood / 5mm MDF)', () => {
+  assert.equal(LASER_CUT_PROFILES.acrylic_3mm.speedMmPerSec, 12);
+  assert.equal(LASER_CUT_PROFILES.plywood_3mm.speedMmPerSec, 18);
+  assert.equal(LASER_CUT_PROFILES.mdf_5mm.speedMmPerSec, 9);
+
+  const pathMm = 1800;
+  const parts = 5;
+  const tPly = estimateLaserCutTime(pathMm, '3mm Plywood', parts);
+  const tAcr = estimateLaserCutTime(pathMm, '3mm Acrylic', parts);
+  const tMdf = estimateLaserCutTime(pathMm, '5mm MDF', parts);
+
+  assert.equal(tPly.speedMmPerSec, 18);
+  assert.equal(tAcr.speedMmPerSec, 12);
+  assert.equal(tMdf.speedMmPerSec, 9);
+  assert.ok(tPly.totalSeconds < tAcr.totalSeconds && tAcr.totalSeconds < tMdf.totalSeconds);
+  assert.match(tMdf.formatted, /^\d+m \d+s$/);
+});
+
+test('14. v5.0 Automatic multi-sheet overflow bin splitting & kerf-compensated multi-sheet SVG/DXF export', () => {
+  const sheet = { slot: 'SCRAP-A05', mat: '3mm Clear Cast Acrylic', w: 240, h: 175, sheetHkd: 135 };
+  const batchQueue = [
+    { name: 'Panel A', wMm: 140, hMm: 95, qty: 4 },
+    { name: 'Panel B', wMm: 100, hMm: 75, qty: 4 }
+  ];
+
+  const multi = packPartsMultiSheet(sheet, batchQueue, {
+    kerfMm: 0.2,
+    allowRotation: true,
+    kerfCompensate: true,
+    laserMaterial: 'acrylic_3mm'
+  });
+
+  assert.equal(multi.totalPartsRequested, 8);
+  assert.equal(multi.packedCount, 8);
+  assert.equal(multi.allFit, true);
+  assert.equal(multi.isMultiSheet, true);
+  assert.ok(multi.sheetCount >= 2, `Expected >=2 overflow sheets, got ${multi.sheetCount}`);
+  assert.ok(multi.cutPathMm > 0 && multi.laserCutTime.totalSeconds > 0);
+
+  // Verify every sheet obeys non-overlap, bounds & half-kerf outer perimeter margin (0.1mm)
+  for (const sh of multi.sheets) {
+    for (const p of sh.placements) {
+      assert.ok(p.x >= 0.099 && p.y >= 0.099, `Expected >=0.1mm kerf margin, got (${p.x},${p.y})`);
+      assert.ok(p.x + p.w <= sheet.w - 0.099 && p.y + p.h <= sheet.h - 0.099);
+    }
+    for (let i = 0; i < sh.placements.length; i++) {
+      for (let j = i + 1; j < sh.placements.length; j++) {
+        const a = sh.placements[i];
+        const b = sh.placements[j];
+        const sepX = (a.x + a.w + 0.2 <= b.x) || (b.x + b.w + 0.2 <= a.x);
+        const sepY = (a.y + a.h + 0.2 <= b.y) || (b.y + b.h + 0.2 <= a.y);
+        assert.ok(sepX || sepY, `Overlap on sheet ${sh.sheetNumber}`);
+      }
+    }
+  }
+
+  // Kerf-compensated combined multi-sheet SVG: every part expands by +0.2mm (half-kerf each side)
+  const combinedSvg = generateNestingSvg(multi, { kerfCompensate: true, exportAllSheets: true });
+  assert.equal((combinedSvg.match(/<rect id="part-/g) || []).length, 8);
+  assert.ok(combinedSvg.includes('data-kerf-compensated="true"'));
+  assert.ok(combinedSvg.includes('width="140.200"') || combinedSvg.includes('height="140.200"'));
+  assert.match(combinedSvg, /stroke="#FF0000"\s+stroke-width="0\.01mm"/);
+
+  // Per-sheet SVG & DXF batch exporters
+  const perSheetSvgs = generateMultiSheetNestingSvgs(multi, { kerfCompensate: true });
+  const perSheetDxfs = generateMultiSheetNestingDxfs(multi, { kerfCompensate: true });
+  assert.equal(perSheetSvgs.length, multi.sheetCount);
+  assert.equal(perSheetDxfs.length, multi.sheetCount);
+
+  // Combined multi-sheet AutoCAD R12 DXF: 4 LINEs per sheet boundary + 4 LINEs per part
+  const combinedDxf = generateNestingDxf(multi, { kerfCompensate: true, exportAllSheets: true });
+  assert.ok(combinedDxf.includes('AC1009'));
+  assert.ok(combinedDxf.includes('KerfCompensated=true'));
+  const expectedLines = (multi.sheetCount + 8) * 4;
+  assert.equal((combinedDxf.match(/\r\nLINE\r\n/g) || []).length, expectedLines);
+});
+
+test('15. v5.0 Rack-pool multi-sheet splitting across DEFAULT_OFFCUTS & index.html v5.0 controls wired', () => {
+  const largeBatch = [
+    { name: 'Side Wall', wMm: 175, hMm: 110, qty: 4 },
+    { name: 'Mount',     wMm: 120, hMm: 85,  qty: 4 },
+    { name: 'Rib',       wMm: 140, hMm: 52,  qty: 4 }
+  ];
+  const res = packPartsMultiSheet(DEFAULT_OFFCUTS, largeBatch, {
+    kerfMm: 0.2,
+    allowRotation: true,
+    laserMaterial: 'plywood_3mm'
+  });
+  assert.equal(res.totalPartsRequested, 12);
+  assert.equal(res.packedCount, 12);
+  assert.equal(res.allFit, true);
+  assert.ok(res.sheetCount >= 2, `Expected >=2 rack sheets, got ${res.sheetCount}`);
+  const uniqueSlots = new Set(res.sheets.map((s) => s.offcut.slot));
+  assert.equal(uniqueSlots.size, res.sheetCount, 'Rack-pool multi-sheet must consume distinct SCRAP slots');
+  assert.equal(res.laserCutTime.speedMmPerSec, 18);
+
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const id of ['multiNestKerfMm', 'multiNestLaserMat', 'multiNestKerfComp', 'multiNestMultiSheet', 'mnAlgoBar', 'mnSheetTabs']) {
+    assert.ok(html.includes(`id="${id}"`), `Missing v5.0 DOM control #${id} in index.html`);
+  }
 });
