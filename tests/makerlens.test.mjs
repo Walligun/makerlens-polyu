@@ -253,12 +253,12 @@ test('7. IC Technician ROI & Pilot BOM (HK$2,360) payback math', () => {
   assert.ok(high.combinedPaybackWks < base.combinedPaybackWks);
 });
 
-test('8. Service Worker sw.js syntax & makerlens-v3 precache list', () => {
+test('8. Service Worker sw.js syntax & makerlens-v4 precache list', () => {
   const swPath = path.join(ROOT, 'sw.js');
   execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
 
   const swSrc = fs.readFileSync(swPath, 'utf8');
-  assert.match(swSrc, /const CACHE_NAME\s*=\s*['"]makerlens-v3['"]/);
+  assert.match(swSrc, /const CACHE_NAME\s*=\s*['"]makerlens-v4['"]/);
   assert.ok(swSrc.includes('./js/nesting-and-qr.js'), 'sw.js must precache ./js/nesting-and-qr.js');
   assert.ok(swSrc.includes('./assets/makerlens_nb3_2k_hero.jpg'), 'sw.js must precache ./assets/makerlens_nb3_2k_hero.jpg');
 });

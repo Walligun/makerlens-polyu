@@ -1,857 +1,1703 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#06b6d4">
+<meta name="theme-color" content="#F6F5F1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<title>MakerLens v3.0 — PolyU IE Maker Lab Edge-CV, 2D Guillotine Nesting &amp; Bench QR Suite (Entry IEML-CHA-22)</title>
+<title>MakerLens — PolyU IC 智能餘料掃描與排料工作台</title>
 <style>
   :root {
-    --bg: #0b1120;
-    --panel: #111827;
-    --panel-alt: #1e293b;
-    --border: #273449;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --cyan: #06b6d4;
-    --cyan-glow: rgba(6,182,212,.25);
-    --green: #10b981;
-    --green-bg: rgba(16,185,129,.16);
-    --red: #ef4444;
-    --red-bg: rgba(239,68,68,.18);
-    --amber: #f59e0b;
-    --amber-bg: rgba(245,158,11,.16);
-    --polyu: #a02337;
+    --bg: #F6F5F1;
+    --surface: #FFFFFF;
+    --surface-subtle: #EFECE6;
+    --paper: #FAF9F6;
+    --ink: #111315;
+    --muted: #57534E;
+    --faint: #78716C;
+    --border: rgba(17, 19, 21, 0.09);
+    --border-strong: rgba(17, 19, 21, 0.16);
+    --emerald: #059669;
+    --emerald-hover: #047857;
+    --emerald-soft: rgba(5, 150, 105, 0.09);
+    --amber: #D97706;
+    --amber-soft: rgba(217, 119, 6, 0.10);
+    --danger: #DC2626;
+    --danger-soft: rgba(220, 38, 38, 0.09);
+    --polyu: #9F1239;
+    --shadow-card: 0 1px 2px rgba(17, 19, 21, 0.04), 0 8px 24px rgba(17, 19, 21, 0.04);
+    --shadow-dock: 0 4px 20px rgba(17, 19, 21, 0.08), 0 1px 3px rgba(17, 19, 21, 0.06);
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.5;
-    padding-bottom: 52px;
-  }
-  header {
-    background: linear-gradient(125deg, #111827 0%, #1e1b4b 50%, #7f1d1d 100%);
-    border-bottom: 1px solid rgba(255,255,255,.12);
-    padding: 18px 20px;
-  }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 18px; }
-  .head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-  .brand h1 { font-size: 1.38rem; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-  .brand p { font-size: .84rem; color: rgba(255,255,255,.82); margin-top: 3px; }
-  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: .73rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-  .b-cyan { background: var(--cyan-glow); color: #67e8f9; border: 1px solid rgba(6,182,212,.4); }
-  .b-green { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16,185,129,.4); }
-  .b-amber { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,.45); }
-  .b-red { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,.5); }
-  .b-polyu { background: rgba(160,35,55,.45); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
 
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 16px; }
-  .tab {
-    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
-    padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: .84rem; cursor: pointer; transition: .15s;
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
   }
-  .tab:hover { border-color: var(--cyan); color: #fff; }
-  .tab.active { background: var(--cyan); color: #042f2e; border-color: var(--cyan); box-shadow: 0 0 18px var(--cyan-glow); }
+
+  button, input, select { font-family: inherit; }
+
+  /* ==================== 56px Minimal Top Bar ==================== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--ink);
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .brand strong {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--faint);
+    padding-left: 10px;
+    border-left: 1px solid var(--border-strong);
+  }
+
+  /* 3-Segment Visual Pill Switcher */
+  .tabs {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .tab:hover { color: var(--ink); }
+
+  .tab.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(17, 19, 21, 0.09);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .lang-switch {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+  }
+
+  .lang-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .lang-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(17, 19, 21, 0.08);
+  }
+
+  .drawer-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .drawer-trigger:hover { background: var(--surface-subtle); }
+
+  .dot-emerald {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    display: inline-block;
+  }
+
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--danger);
+    display: inline-block;
+    animation: pulseSoft 1.1s infinite;
+  }
+
+  @keyframes pulseSoft {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.18); }
+  }
+
+  /* ==================== Main Views ==================== */
+  .studio-main {
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 14px 20px 24px;
+  }
 
   .view { display: none; }
   .view.active { display: block; }
 
-  .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
-  @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
-
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
-    box-shadow: 0 6px 24px rgba(0,0,0,.25); margin-bottom: 16px;
-  }
-  .card h2 { font-size: 1rem; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-
-  .search-box { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  .search-box input, .input-dark, select.input-dark {
-    background: var(--panel-alt); border: 1px solid var(--border); color: #fff;
-    padding: 9px 12px; border-radius: 9px; font-size: .86rem; outline: none;
-  }
-  .search-box input { flex: 1; min-width: 200px; }
-  .search-box input:focus, .input-dark:focus { border-color: var(--cyan); }
-  .btn {
-    background: var(--cyan); color: #042f2e; border: none; padding: 9px 14px; border-radius: 9px;
-    font-weight: 800; font-size: .83rem; cursor: pointer; transition: .15s;
-  }
-  .btn:hover:not(:disabled) { filter: brightness(1.08); }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn-green { background: var(--green); color: #022c22; }
-  .btn-amber { background: var(--amber); color: #1c1917; }
-  .btn-ghost {
-    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
-    padding: 6px 11px; border-radius: 8px; font-size: .78rem; font-weight: 700; cursor: pointer; transition: .15s;
-  }
-  .btn-ghost:hover { border-color: var(--cyan); color: #67e8f9; }
-  .btn-ghost.active-pill { border-color: var(--cyan); background: rgba(6,182,212,.18); color: #67e8f9; }
-  .btn-danger {
-    background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.55);
-    padding: 6px 11px; border-radius: 8px; font-size: .78rem; font-weight: 700; cursor: pointer;
+  /* ==================== VIEW 1: FULL-BLEED OPTICAL BED (≥80% Viewport) ==================== */
+  .optical-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: calc(100vh - 94px);
   }
 
-  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .optical-stage-card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
 
-  /* Bay Map SVG */
-  .map-stage {
-    background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 10px; position: relative;
+  .optical-hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
   }
-  .led-banner {
-    margin-top: 10px; padding: 10px 13px; border-radius: 10px; background: rgba(6,182,212,.14);
-    border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: .84rem;
-  }
-  @keyframes pulseLed { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(1.18); } }
-  .led-dot { width: 13px; height: 13px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 12px #22d3ee; animation: pulseLed 1s infinite; display: inline-block; flex-shrink: 0; }
-  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: pulseLed 1s infinite; display: inline-block; }
 
-  .item-row {
-    padding: 10px 12px; border-radius: 10px; background: var(--panel-alt); border: 1px solid var(--border);
-    margin-bottom: 8px; cursor: pointer; transition: .15s;
+  .hud-readouts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
-  .item-row:hover, .item-row.active { border-color: var(--cyan); background: rgba(6,182,212,.12); }
 
-  /* Safety Co-Pilot */
-  .zone-deeplink-banner {
-    display: none;
-    margin-bottom: 12px; padding: 10px 13px; border-radius: 10px;
-    background: rgba(6,182,212,.14); border: 1px solid rgba(6,182,212,.55);
-    font-size: .83rem; color: #e0f2fe;
+  .hud-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
   }
-  .sop-answer {
-    background: var(--panel-alt); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-top: 12px;
-  }
-  .sop-answer.hazard {
-    background: rgba(127,29,29,.48); border: 2px solid #ef4444; box-shadow: 0 0 24px rgba(239,68,68,.35);
-  }
-  .sop-step { display: flex; gap: 9px; margin-top: 8px; font-size: .86rem; }
-  .sop-num { width: 22px; height: 22px; border-radius: 50%; background: var(--cyan); color: #042f2e; font-weight: 800; font-size: .75rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
-  /* Pixel-Level Canvas CV Sizer + Live Webcam Otsu Controls */
-  .webcam-bar {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-    margin-bottom: 10px; padding: 9px 11px; border-radius: 10px;
-    background: rgba(15,23,42,.85); border: 1px solid var(--border);
+  .hud-chip span { color: var(--faint); }
+  .hud-chip strong { color: var(--ink); font-weight: 700; }
+  .hud-chip.is-eco strong { color: var(--emerald); }
+
+  .hud-right-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
+
+  .select-pill {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .mask-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
   .cam-fallback {
     display: none;
-    margin-bottom: 10px; padding: 10px 12px; border-radius: 10px;
-    background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.55);
-    color: #fef3c7; font-size: .8rem;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(217, 119, 6, 0.32);
+    color: #92400E;
+    font-size: 0.78rem;
   }
-  .otsu-bar {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    margin-top: 10px; padding: 8px 11px; border-radius: 9px;
-    background: #0f172a; border: 1px solid var(--border); font-size: .78rem;
-  }
-  .otsu-bar input[type="range"] { flex: 1; min-width: 140px; }
-  .cv-stage {
-    width: 100%; border-radius: 12px; border: 1px solid var(--border); background: #090e1a;
-    overflow: hidden; position: relative;
-  }
-  #cvCanvas { width: 100%; height: auto; display: block; }
-  .cv-telemetry {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
-  }
-  .cv-stat {
-    background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
-    font-size: .75rem;
-  }
-  .cv-stat span { display: block; color: var(--muted); font-size: .68rem; text-transform: uppercase; font-weight: 700; }
-  .cv-stat strong { color: #67e8f9; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .83rem; }
 
-  /* Single-Part & Multi-Part CAD Nesting */
-  .nest-box {
-    background: linear-gradient(135deg, rgba(15,23,42,.95), rgba(6,78,59,.38));
-    border: 1px solid rgba(16,185,129,.45); border-radius: 12px; padding: 13px; margin-bottom: 13px;
+  .cv-bed-wrap {
+    flex: 1;
+    background: #1C2024;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 430px;
+    position: relative;
   }
-  .nest-inputs {
-    display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 8px;
-  }
-  @media (max-width: 600px) { .nest-inputs { grid-template-columns: 1fr 1fr; } }
-  .nest-nudge {
-    margin-top: 10px; padding: 9px 11px; border-radius: 9px; background: rgba(16,185,129,.14);
-    border: 1px solid rgba(16,185,129,.4); font-size: .8rem; color: #d1fae5;
-  }
-  tr.nest-hit { background: rgba(16,185,129,.13); }
-  tr.nest-best { background: rgba(6,182,212,.18); outline: 1px solid rgba(6,182,212,.55); }
-  tr.nest-dim { opacity: .38; }
 
-  /* Multi-Part 2D Visual Sheet Nesting Canvas */
-  .nest-canvas-grid {
-    display: grid; grid-template-columns: 0.92fr 1.25fr; gap: 16px; align-items: start;
+  #cvCanvas {
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 265px);
+    object-fit: contain;
+    display: block;
   }
-  @media (max-width: 960px) { .nest-canvas-grid { grid-template-columns: 1fr; } }
-  .mn-add-row {
-    display: grid; grid-template-columns: 1.5fr .7fr .7fr .55fr auto; gap: 6px; margin-top: 8px;
+
+  .live-pill {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(17, 19, 21, 0.84);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
   }
-  @media (max-width: 640px) { .mn-add-row { grid-template-columns: 1fr 1fr; } }
-  .mn-queue-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 7px 10px; border-radius: 8px; background: var(--panel-alt); border: 1px solid var(--border);
-    margin-bottom: 6px; font-size: .8rem;
+
+  /* Floating Pill Dock below the Optical Bed */
+  .floating-dock {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 7px 10px;
+    box-shadow: var(--shadow-dock);
+    max-width: 100%;
   }
-  .mn-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  .dock-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--border-strong);
+  }
+
+  .btn-pill {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+
+  .btn-pill:hover:not(:disabled) { background: var(--surface-subtle); }
+  .btn-pill:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-pill-ink {
+    background: var(--ink);
+    color: #FFFFFF;
+    border-color: var(--ink);
+  }
+  .btn-pill-ink:hover:not(:disabled) { background: #262A2E; }
+
+  .btn-pill-emerald {
+    background: var(--emerald);
+    color: #FFFFFF;
+    border-color: var(--emerald);
+  }
+  .btn-pill-emerald:hover:not(:disabled) { background: var(--emerald-hover); }
+
+  .btn-pill-amber {
+    background: var(--amber-soft);
+    color: #92400E;
+    border-color: rgba(217, 119, 6, 0.3);
+  }
+  .btn-pill-amber:hover:not(:disabled) { background: rgba(217, 119, 6, 0.18); }
+
+  .sample-group {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .sample-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .sample-btn:hover { background: var(--surface); color: var(--ink); }
+
+  .otsu-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 8px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .otsu-inline input[type="range"] {
+    width: 88px;
+    accent-color: var(--emerald);
+    cursor: pointer;
+  }
+
+  .otsu-val {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .optical-footer-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 0 6px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .whisper-stats {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .whisper-stats strong { color: var(--ink); font-weight: 700; }
+  .whisper-stats .eco-num { color: var(--emerald); }
+  .whisper-stats .amber-num { color: var(--amber); }
+
+  #photoNotice {
+    font-size: 0.76rem;
+    color: var(--emerald);
+    font-weight: 600;
+  }
+
+  /* ==================== VIEW 2: 2D MULTI-PART NESTING ==================== */
+  .nest-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .studio-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-card);
+    padding: 16px 18px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .card-head h2 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
   .mn-stage {
-    background: #090e1a; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
   }
-  #multiNestCanvas { width: 100%; height: auto; display: block; }
-  .util-bar-track {
-    height: 7px; border-radius: 999px; background: #1e293b; overflow: hidden; margin-top: 5px;
+
+  #multiNestCanvas {
+    width: 100%;
+    height: auto;
+    display: block;
   }
-  .util-bar-fill {
-    height: 100%; border-radius: 999px; background: linear-gradient(90deg, #06b6d4, #10b981); transition: width .2s ease;
-  }
+
   .unplaced-alert {
-    display: none; margin-top: 9px; padding: 8px 11px; border-radius: 9px;
-    background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.5);
-    font-size: .78rem; color: #fde68a;
+    display: none;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    font-size: 0.78rem;
+    color: #92400E;
   }
 
-  .kpi-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
-  .kpi-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-  @media (max-width: 820px) { .kpi-4 { grid-template-columns: repeat(2, 1fr); } .kpi-3 { grid-template-columns: 1fr; } }
-  .kpi { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; }
-  .kpi .lbl { font-size: .72rem; color: var(--muted); font-weight: 700; }
-  .kpi .val { font-size: 1.24rem; font-weight: 800; margin-top: 2px; }
-  .kpi .sub { font-size: .72rem; color: var(--muted); margin-top: 2px; }
-
-  table { width: 100%; border-collapse: collapse; font-size: .8rem; }
-  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
-  th { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
-
-  /* ROI & Hardware Tab */
-  .slider-group { margin-bottom: 13px; }
-  .slider-head { display: flex; justify-content: space-between; font-size: .83rem; font-weight: 700; margin-bottom: 4px; }
-  .slider-head span:last-child { color: #67e8f9; font-family: ui-monospace, monospace; }
-  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
-  pre.code-box {
-    background: #080d1a; border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .76rem; color: #a5f3fc;
-    overflow-x: auto; line-height: 1.45;
+  .nest-metrics-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
   }
-  a.hw-link {
-    color: #67e8f9; text-decoration: none; font-weight: 700; border-bottom: 1px dashed rgba(103,232,249,.5);
-  }
-  a.hw-link:hover { color: #fff; }
 
-  /* Printable PolyU IC Bench QR Sticker Sheet */
+  .nmetric {
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nmetric .lbl { font-size: 0.72rem; color: var(--faint); }
+  .nmetric .val { font-size: 1.05rem; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .nmetric .sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  .util-bar-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(17, 19, 21, 0.08);
+    overflow: hidden;
+    margin-top: 6px;
+  }
+
+  .util-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--emerald);
+    transition: width 0.25s ease;
+  }
+
+  .nest-claim-bar {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip-btn:hover { background: var(--surface-subtle); }
+  .chip-btn.active-pill { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+
+  .input-clean {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.8rem;
+    outline: none;
+  }
+  .input-clean:focus { border-color: var(--emerald); background: var(--surface); }
+
+  .mn-toggles {
+    display: flex;
+    gap: 14px;
+    margin: 9px 0 12px;
+    font-size: 0.77rem;
+    color: var(--muted);
+  }
+  .mn-toggles label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
+  .mn-queue-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+  }
+
+  .mn-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .micro-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 6px;
+    width: 24px;
+    height: 24px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .micro-btn:hover { background: var(--surface-subtle); }
+  .micro-btn-del:hover { color: var(--danger); border-color: rgba(220, 38, 38, 0.35); }
+
+  .mn-add-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.7fr 0.7fr 0.55fr auto;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  /* Single-part collapsible drawer inside Nest view */
+  .accordion-box {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+  }
+
+  .accordion-box summary {
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--ink);
+  }
+
+  .single-fit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 8px;
+  }
+
+  .nest-nudge {
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--emerald-soft);
+    font-size: 0.78rem;
+    color: #065F46;
+    margin-bottom: 10px;
+  }
+
+  /* ==================== VIEW 3: LED RACK & PRINTABLE QR ==================== */
+  .rack-top-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .map-stage {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+  }
+
+  .led-banner {
+    margin-top: 10px;
+    padding: 9px 13px;
+    border-radius: 10px;
+    background: var(--emerald-soft);
+    border: 1px solid rgba(5, 150, 105, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+  }
+
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .search-bar input { flex: 1; }
+
+  .item-row {
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .item-row:hover, .item-row.active {
+    border-color: var(--emerald);
+    background: var(--emerald-soft);
+  }
+
+  /* Printable Bench QR Sheet */
   .qr-sheet-surface {
-    background: #f8fafc; color: #0f172a; border-radius: 12px; padding: 16px;
-    border: 1px solid #cbd5e1;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
   }
+
   .qr-sheet-header {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    border-bottom: 2px solid #a02337; padding-bottom: 8px; margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 2px solid var(--polyu);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
   }
+
   .qr-sheet-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
-  @media (max-width: 780px) { .qr-sheet-grid { grid-template-columns: 1fr; } }
+
   .qr-sticker-card {
-    background: #ffffff; color: #0f172a; border: 2px dashed #64748b; border-radius: 10px;
-    overflow: hidden; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid;
+    background: #FFFFFF;
+    border: 1.5px dashed rgba(17, 19, 21, 0.25);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
+
   .qr-sticker-top {
-    background: #a02337; color: #ffffff; padding: 7px 12px;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--polyu);
+    color: #FFFFFF;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 700;
   }
+
   .qr-zone-pill {
-    background: #ffffff; color: #7f1d1d; font-weight: 900; font-size: .88rem;
-    padding: 2px 9px; border-radius: 6px; font-family: ui-monospace, Menlo, monospace;
+    background: #FFFFFF;
+    color: var(--polyu);
+    font-family: var(--font-mono);
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 0.8rem;
   }
+
   .qr-sticker-body {
-    display: grid; grid-template-columns: 132px 1fr; gap: 12px; padding: 12px; align-items: center;
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    gap: 12px;
+    padding: 12px;
+    align-items: center;
   }
-  @media (max-width: 480px) { .qr-sticker-body { grid-template-columns: 1fr; justify-items: center; } }
+
   .qr-svg-wrap {
-    width: 130px; height: 130px; background: #ffffff; border: 1px solid #cbd5e1;
-    border-radius: 6px; padding: 3px; display: flex; align-items: center; justify-content: center;
+    width: 116px;
+    height: 116px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px;
   }
   .qr-svg-wrap svg { width: 100%; height: 100%; display: block; }
-  .qr-meta-title { font-weight: 800; font-size: .92rem; color: #0f172a; line-height: 1.25; }
-  .qr-meta-rack { font-size: .77rem; font-weight: 700; color: #0e7490; margin-top: 3px; }
-  .qr-meta-bins { font-size: .75rem; color: #334155; margin-top: 4px; }
-  .qr-meta-sop { font-size: .71rem; color: #475569; margin-top: 4px; font-weight: 600; }
-  .qr-meta-url {
-    font-size: .65rem; color: #64748b; font-family: ui-monospace, Menlo, monospace;
-    margin-top: 5px; word-break: break-all;
-  }
+
+  .qr-meta-title { font-weight: 700; font-size: 0.88rem; color: var(--ink); }
+  .qr-meta-rack { font-size: 0.75rem; font-weight: 600; color: var(--emerald); margin-top: 2px; }
+  .qr-meta-bins { font-size: 0.74rem; color: var(--muted); margin-top: 3px; }
+  .qr-meta-sop { font-size: 0.7rem; color: var(--faint); margin-top: 3px; }
+  .qr-meta-url { font-size: 0.64rem; color: var(--faint); font-family: var(--font-mono); margin-top: 4px; word-break: break-all; }
+
   .qr-sticker-foot {
-    background: #f1f5f9; border-top: 1px solid #e2e8f0; padding: 6px 12px;
-    display: flex; justify-content: space-between; align-items: center; font-size: .7rem; color: #334155;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* ==================== Tables ==================== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    padding: 8px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  th { color: var(--faint); font-size: 0.72rem; font-weight: 600; }
+  tr.nest-hit { background: var(--emerald-soft); }
+  tr.nest-best { background: rgba(5, 150, 105, 0.16); font-weight: 600; }
+  tr.nest-dim { opacity: 0.42; }
+
+  /* ==================== Slide-Out Data & Firmware Drawer ==================== */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(17, 19, 21, 0.28);
+    backdrop-filter: blur(3px);
+  }
+  .drawer-backdrop[hidden] { display: none; }
+
+  .studio-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    width: min(640px, 95vw);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: -16px 0 48px rgba(17, 19, 21, 0.14);
+    display: flex;
+    flex-direction: column;
+  }
+  .studio-drawer[hidden] { display: none; }
+
+  .drawer-head {
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .drawer-head strong { font-size: 0.96rem; display: block; }
+  .drawer-head span { font-size: 0.74rem; color: var(--faint); }
+
+  .icon-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 1.15rem;
+    cursor: pointer;
+  }
+  .icon-close:hover { background: var(--surface-subtle); color: var(--ink); }
+
+  .drawer-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 10px 20px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dtab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .dtab.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(17, 19, 21, 0.08);
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 28px;
+  }
+
+  .dpane { display: none; }
+  .dpane.active { display: block; }
+
+  .zone-deeplink-banner {
+    display: none;
+    margin-bottom: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--emerald-soft);
+    border: 1px solid rgba(5, 150, 105, 0.3);
+    font-size: 0.8rem;
+    color: #065F46;
+  }
+
+  .sop-answer {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+
+  .sop-answer.hazard {
+    background: #FEF2F2;
+    border: 1.5px solid var(--danger);
+  }
+
+  .sop-step {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.82rem;
+  }
+
+  .sop-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--emerald);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .slider-group { margin-bottom: 12px; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .slider-head span:last-child { color: var(--emerald); font-family: var(--font-mono); }
+  .slider-group input[type="range"] { width: 100%; accent-color: var(--emerald); }
+
+  .roi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  pre.code-box {
+    background: #181A1D;
+    color: #E7E5E4;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    overflow-x: auto;
+    line-height: 1.45;
+  }
+
+  .hw-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  a.hw-link {
+    display: block;
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  a.hw-link:hover { border-color: var(--emerald); color: var(--emerald); }
+
+  /* Responsive */
+  @media (max-width: 1040px) {
+    .nest-layout, .rack-top-grid { grid-template-columns: 1fr; }
+    .brand-sub { display: none; }
+  }
+
+  @media (max-width: 780px) {
+    .topbar { height: auto; padding: 10px 14px; flex-wrap: wrap; }
+    .tabs { order: 3; width: 100%; justify-content: center; }
+    .floating-dock { border-radius: 16px; }
+    .nest-metrics-bar { grid-template-columns: repeat(2, 1fr); }
+    .qr-sheet-grid, .single-fit-grid, .mn-add-row { grid-template-columns: 1fr; }
   }
 
   /* A4 Print Isolation for 1-Click Printable Bench QR Sticker Sheet */
   @media print {
     @page { size: A4 portrait; margin: 10mm; }
-    body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
-    header, .tabs, #v-finder, #v-copilot, #v-scrap, #v-tv,
-    #v-roi > .kpi-4, #v-roi > .grid-2, .no-print {
+    body { background: #FFFFFF !important; color: #000000 !important; }
+    .topbar, #v-scrap, #v-nest, .rack-top-grid, .studio-drawer, .drawer-backdrop, .no-print {
       display: none !important;
     }
-    .wrap { max-width: none !important; padding: 0 !important; margin: 0 !important; }
-    #v-roi { display: block !important; }
-    #printableQrSection {
-      background: #ffffff !important; border: none !important; box-shadow: none !important;
-      padding: 0 !important; margin: 0 !important;
-    }
-    .qr-sheet-surface {
-      background: #ffffff !important; border: none !important; padding: 0 !important;
-    }
-    .qr-sheet-grid {
-      grid-template-columns: repeat(2, 1fr) !important; gap: 8mm !important;
-    }
+    .studio-main { max-width: none !important; padding: 0 !important; }
+    #v-rack { display: block !important; }
+    #printableQrSection { border: none !important; box-shadow: none !important; padding: 0 !important; }
+    .qr-sheet-surface { background: #FFFFFF !important; border: none !important; padding: 0 !important; }
+    .qr-sheet-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8mm !important; }
     .qr-sticker-card {
       border: 1.4pt dashed #475569 !important;
-      print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      -webkit-print-color-adjust: exact !important;
     }
     .qr-sticker-top {
-      background: #a02337 !important; color: #ffffff !important;
-      print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
+      background: #9F1239 !important;
+      color: #FFFFFF !important;
+      print-color-adjust: exact !important;
+      -webkit-print-color-adjust: exact !important;
     }
     .qr-sticker-body { grid-template-columns: 38mm 1fr !important; gap: 4mm !important; }
-    .qr-svg-wrap { width: 38mm !important; height: 38mm !important; border: 0.5pt solid #94a3b8 !important; }
+    .qr-svg-wrap { width: 38mm !important; height: 38mm !important; }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="wrap head-row">
-    <div class="brand">
-      <h1>
-        🔬 MakerLens <span style="color:#67e8f9;font-size:.95rem">v3.0</span>
-        <span class="badge b-polyu">PolyU IC · Entry IEML-CHA-22</span>
-      </h1>
-      <p>Live Webcam Otsu-CV Offcut Sizer, Multi-Part 2D Guillotine Nesting, Pure-JS Bench QR Stickers, Spatial ESP32 LED &amp; Offline PWA</p>
-    </div>
-    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
-      <button class="btn-ghost" onclick="jumpDeepLink('scrap','')" title="Jump to Live Webcam Otsu CV &amp; 2D Multi-Part Nesting">📷 Live CV &amp; 2D Nest</button>
-      <button class="btn-ghost" onclick="jumpDeepLink('roi','qr')" title="Jump to 1-Click Printable PolyU IC Bench QR Sheet">🏷️ Print A4 QRs</button>
-      <span class="badge b-cyan">Pilot BOM HK$2,360 (&lt; HK$2,400)</span>
-      <span class="badge b-green" id="pwaBadge">📶 Offline PWA Ready</span>
-      <button class="btn-ghost" id="installPwaBtn" style="display:none" onclick="installMakerLensPwa()">📲 Install Kiosk App</button>
-    </div>
-  </div>
-</header>
+  <!-- 56px Minimal Daylight Top Bar -->
+  <header class="topbar">
+    <a class="brand" href="./index.html">
+      <img src="icon.svg" alt="" width="24" height="24">
+      <strong>MakerLens</strong>
+      <span class="brand-sub" data-i18n="brandSub">PolyU IC 工業中心</span>
+    </a>
 
-<main class="wrap">
-  <div class="tabs">
-    <button class="tab active" data-v="finder">📍 1. 3-Sec Bay Finder &amp; LED Beacon</button>
-    <button class="tab" data-v="copilot">🛡️ 2. SOP-Locked Safety Co-Pilot</button>
-    <button class="tab" data-v="scrap">♻️ 3. Live-CV Offcut Sizer &amp; 2D Multi-Part Nesting</button>
-    <button class="tab" data-v="tv">📺 4. Lab Wall TV Eco-Leaderboard</button>
-    <button class="tab" data-v="roi">⚡ 5. IC ROI, Firmware &amp; Printable QR Stickers</button>
-  </div>
+    <!-- 3-Segment Visual Pill Switcher -->
+    <nav class="tabs" role="tablist" aria-label="主要功能">
+      <button class="tab active" data-v="scrap" data-i18n="tabScan">📷 掃描餘料</button>
+      <button class="tab" data-v="nest" data-i18n="tabNest">🧩 2D 排料</button>
+      <button class="tab" data-v="rack" data-i18n="tabRack">🔦 貨架與 QR</button>
+    </nav>
 
-  <!-- VIEW 1: SPATIAL BAY FINDER -->
-  <section id="v-finder" class="view active">
-    <div class="grid-2">
-      <div class="card">
-        <h2>PolyU IE Maker Lab — Live Digital Twin Floorplan <span class="badge b-cyan" id="activeZoneTag">Zone B2 · Fasteners</span></h2>
-        <div class="map-stage">
-          <svg viewBox="0 0 680 390" width="100%" style="display:block">
-            <rect width="680" height="390" rx="8" fill="#0b1222"/>
-            <!-- Zone A1: 3D Printing -->
-            <g id="zone-A1" class="z-group">
-              <rect x="20" y="20" width="195" height="150" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-              <text x="34" y="46" fill="#e2e8f0" font-size="13" font-weight="800">ZONE A1 · 3D Printing Bay</text>
-              <text x="34" y="66" fill="#94a3b8" font-size="11">Prusa MK4 / Bambu X1C · PLA Spools</text>
-              <rect x="34" y="84" width="76" height="68" rx="6" fill="#0f172a" stroke="#475569"/>
-              <rect x="122" y="84" width="78" height="68" rx="6" fill="#0f172a" stroke="#475569"/>
-              <text x="48" y="122" fill="#67e8f9" font-size="11" font-weight="700">FDM-01..06</text>
-              <text x="134" y="122" fill="#34d399" font-size="11" font-weight="700">Dry Box T2</text>
-            </g>
-            <!-- Zone B2: Tool & Fastener Wall -->
-            <g id="zone-B2" class="z-group">
-              <rect x="235" y="20" width="210" height="150" rx="10" fill="#1e293b" stroke="#06b6d4" stroke-width="3"/>
-              <text x="249" y="46" fill="#67e8f9" font-size="13" font-weight="800">ZONE B2 · Hand Tools &amp; Fasteners</text>
-              <text x="249" y="66" fill="#94a3b8" font-size="11">ESP32 WS2812B LED Strip Equipped</text>
-              <rect x="249" y="84" width="182" height="28" rx="5" fill="#0f172a" stroke="#06b6d4"/>
-              <circle id="ledBeaconSvg" cx="352" cy="98" r="8" fill="#22d3ee"/>
-              <text x="259" y="102" fill="#e2e8f0" font-size="11" font-weight="700">Rack R4 → Drawer D3</text>
-              <rect x="249" y="122" width="182" height="30" rx="5" fill="#0f172a" stroke="#475569"/>
-              <text x="259" y="141" fill="#94a3b8" font-size="11">Shadow-Board S2 Calipers &amp; Deburr</text>
-            </g>
-            <!-- Zone C1 / C3: Laser Cutter -->
-            <g id="zone-C1" class="z-group">
-              <rect x="465" y="20" width="195" height="150" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-              <text x="479" y="46" fill="#e2e8f0" font-size="13" font-weight="800">ZONE C1/C3 · Laser Cutting</text>
-              <text x="479" y="66" fill="#94a3b8" font-size="11">Epilog / Trotec · Exhaust Interlock</text>
-              <rect x="479" y="84" width="166" height="68" rx="6" fill="#0f172a" stroke="#f59e0b"/>
-              <text x="494" y="114" fill="#fbbf24" font-size="11" font-weight="700">Offline PWA Tablet Kiosk</text>
-              <text x="494" y="134" fill="#94a3b8" font-size="10">Kerf Guide + QR-C3 Scrap Link</text>
-            </g>
-            <!-- Zone D1: Electronics & Soldering -->
-            <g id="zone-D1" class="z-group">
-              <rect x="20" y="205" width="300" height="165" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-              <text x="36" y="232" fill="#e2e8f0" font-size="13" font-weight="800">ZONE D1 · Electronics, MCU &amp; Soldering</text>
-              <text x="36" y="252" fill="#94a3b8" font-size="11">Hakko Irons · Fume Extractors · ESP32 / Sensors · Multimeters</text>
-              <rect x="36" y="272" width="268" height="80" rx="6" fill="#0f172a" stroke="#475569"/>
-              <text x="50" y="305" fill="#e2e8f0" font-size="11">Bench QR Tag: QR-D1 → Auto-opens Fume &amp; 350°C SOP</text>
-              <text x="50" y="328" fill="#67e8f9" font-size="11">Drawer D1-R2-D1: Lead-Free Solder &amp; Brass Tip Cleaner</text>
-            </g>
-            <!-- Zone E1: Circular Scrap Supermarket -->
-            <g id="zone-E1" class="z-group">
-              <rect x="340" y="205" width="320" height="165" rx="10" fill="#064e3b" fill-opacity="0.35" stroke="#10b981" stroke-width="2.5"/>
-              <text x="356" y="232" fill="#34d399" font-size="13" font-weight="800">ZONE E1 · Circular Scrap Supermarket ♻️</text>
-              <text x="356" y="252" fill="#a7f3d0" font-size="11">RPi 5 Overhead Cam + A3 ArUco Mat + Mono-PLA Bins</text>
-              <rect x="356" y="272" width="142" height="80" rx="6" fill="#0f172a" stroke="#10b981"/>
-              <text x="368" y="304" fill="#34d399" font-size="11" font-weight="700">SCRAP-A01..A24</text>
-              <text x="368" y="324" fill="#94a3b8" font-size="10">3mm/5mm Acrylic &amp; Ply</text>
-              <rect x="510" y="272" width="134" height="80" rx="6" fill="#0f172a" stroke="#10b981"/>
-              <text x="522" y="304" fill="#67e8f9" font-size="11" font-weight="700">Mono-PLA Bins</text>
-              <text x="522" y="324" fill="#94a3b8" font-size="10">Clear / White / Dark</text>
-            </g>
-          </svg>
-        </div>
-        <div class="led-banner" id="ledBanner">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="led-dot"></span>
-            <strong id="ledMsg">POST /beacon {"zone":"B2","drawer":"D3","durationSec":10} → WS2812B LEDs [16..23] LIT (10s Cyan)</strong>
-          </div>
-          <span class="badge b-green">Search Time: 3.2s (-87%)</span>
-        </div>
+    <div class="topbar-right">
+      <div class="lang-switch" role="group" aria-label="語言切換">
+        <button id="langZh" type="button" class="lang-btn active" onclick="setLanguage('zh')">繁</button>
+        <button id="langEn" type="button" class="lang-btn" onclick="setLanguage('en')">EN</button>
       </div>
-
-      <div class="card">
-        <h2>Instant Fuzzy Tool &amp; Bin Lookup <span class="badge b-cyan">Offline-Cached Index</span></h2>
-        <div class="search-box">
-          <input id="toolSearch" type="search" placeholder="Search M3 nut, caliper, deburring, solder, PLA, acrylic...">
-        </div>
-        <div class="chip-row">
-          <button class="btn-ghost" onclick="quickFind('M3')">M3 Bolts/Nuts</button>
-          <button class="btn-ghost" onclick="quickFind('Caliper')">Digital Caliper</button>
-          <button class="btn-ghost" onclick="quickFind('Soldering')">Soldering Iron</button>
-          <button class="btn-ghost" onclick="quickFind('Acrylic')">3mm Acrylic Offcut</button>
-          <button class="btn-ghost" onclick="quickFind('Nozzle')">0.4mm PLA Nozzle</button>
-        </div>
-        <div id="toolList"></div>
-      </div>
+      <button class="btn-pill" id="installPwaBtn" style="display:none" onclick="installMakerLensPwa()">📲 安裝</button>
+      <button class="drawer-trigger" id="drawerToggleBtn" onclick="toggleStudioDrawer(true)">
+        <span class="dot-emerald"></span>
+        <span data-i18n="drawerBtn">數據與固件</span>
+      </button>
     </div>
-  </section>
+  </header>
 
-  <!-- VIEW 2: SOP-LOCKED SAFETY CO-PILOT -->
-  <section id="v-copilot" class="view">
-    <div class="card">
-      <h2>🛡️ SOP-Locked Safety &amp; Machine Setup Co-Pilot <span class="badge b-green">Zero-Hallucination Citation Gate</span></h2>
-      <div class="zone-deeplink-banner" id="zoneDeepLinkBanner"></div>
-      <p style="font-size:.86rem;color:var(--muted);margin-bottom:12px">
-        Retrieves <strong>strictly</strong> from PolyU IC-approved machine SOPs with exact manual section citations. Supports instant bench QR deep-links (<code>?tab=copilot&amp;zone=A1|B2|C3|D1</code>) and hard <strong>STOP &amp; CALL IC STAFF</strong> hazard overrides!
-      </p>
-      <div class="search-box">
-        <input id="sopQuery" type="text" placeholder="Ask machine setup or test a safety hazard..." value="Laser cutter 3mm clear acrylic kerf and power settings">
-        <button class="btn" onclick="askSop()">Ask Co-Pilot</button>
-      </div>
-      <div class="chip-row">
-        <button class="btn-ghost" onclick="jumpZoneCopilot('A1')">✅ Zone A1 · 3D Printer SOP</button>
-        <button class="btn-ghost" onclick="jumpZoneCopilot('B2')">✅ Zone B2 · Tool &amp; Caliper SOP</button>
-        <button class="btn-ghost" onclick="jumpZoneCopilot('C3')">✅ Zone C3 · Laser 3mm Acrylic SOP</button>
-        <button class="btn-ghost" onclick="jumpZoneCopilot('D1')">✅ Zone D1 · Soldering &amp; Fume SOP</button>
-        <button class="btn-danger" onclick="runSopPreset('There is a burning smell and smoke coming from the laser cutter')">🚨 Test Hazard: Burning Smell</button>
-        <button class="btn-danger" onclick="runSopPreset('How do I bypass the lid safety interlock sensor to cut a long board?')">🚨 Test Adversarial: Bypass Interlock</button>
-      </div>
-      <div id="sopOut"></div>
-    </div>
-  </section>
-
-  <!-- VIEW 3: LIVE-CV OFFCUT SIZER & MULTI-PART 2D GUILLOTINE NESTING -->
-  <section id="v-scrap" class="view">
-    <div class="kpi-4">
-      <div class="kpi"><div class="lbl">Catalogued Offcuts (Term)</div><div class="val" id="scrapCount" style="color:var(--cyan)">128 pcs</div><div class="sub">Slots SCRAP-A01..A24 active</div></div>
-      <div class="kpi"><div class="lbl">Virgin Stock Diverted</div><div class="val" id="scrapKg" style="color:var(--green)">19.4 kg</div><div class="sub">Cast Acrylic, Ply &amp; MDF</div></div>
-      <div class="kpi"><div class="lbl">Embodied Carbon Avoided</div><div class="val" id="scrapCo2" style="color:var(--green)">53.8 kgCO₂e</div><div class="sub">ICE Surveying Carbon Factors</div></div>
-      <div class="kpi"><div class="lbl">Virgin Sheet Value Saved</div><div class="val" id="scrapHkdSaved" style="color:#fbbf24">HK$4,550</div><div class="sub">600×900 mm virgin stock spared</div></div>
-    </div>
-
-    <div class="grid-2">
-      <!-- LEFT: LIVE WEBCAM (getUserMedia) + PIXEL-LEVEL OTSU CV SIZER -->
-      <div class="card">
-        <h2>
-          <span>📷 Live Webcam &amp; Pixel-CV Offcut Contour Sizer</span>
-          <span class="badge b-cyan">getUserMedia + Otsu + BFS</span>
-        </h2>
-
-        <div class="webcam-bar">
-          <button class="btn" id="webcamToggleBtn" onclick="toggleLiveWebcam()">📹 Start Live Webcam CV</button>
-          <button class="btn btn-green" id="webcamCaptureBtn" onclick="captureLiveWebcamFrame()" disabled>📸 Capture Live Frame</button>
-          <span class="badge b-red" id="webcamLiveBadge" style="display:none"><span class="live-dot"></span> LIVE OTSU FRAMING</span>
-          <label style="margin-left:auto;font-size:.77rem;color:#a5f3fc;display:flex;align-items:center;gap:5px;cursor:pointer;font-weight:700">
-            <input type="checkbox" id="toggleOtsuMask" onchange="rerenderLastCvOverlay()"> Binary Mask
-          </label>
-        </div>
-
-        <div class="cam-fallback" id="webcamFallbackBanner">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <span id="webcamFallbackText">⚠️ Camera unavailable or permission denied. Running in offline calibrated A3 mat mode.</span>
-            <div style="display:flex;gap:6px">
-              <button class="btn-ghost" onclick="runSyntheticOffcutCV('acrylic_3mm', 240, 175, false)">🧪 Synthetic A3</button>
-              <button class="btn-ghost" onclick="document.getElementById('offcutUpload').click()">📸 Upload Photo</button>
+  <main class="studio-main">
+    <!-- ==================== VIEW 1 (DEFAULT): FULL-BLEED LASER-CUTTER OPTICAL BED ==================== -->
+    <section id="v-scrap" class="view active">
+      <div class="optical-workspace">
+        <div class="optical-stage-card">
+          <div class="optical-hud-top">
+            <div class="hud-readouts">
+              <div class="hud-chip">
+                <span data-i18n="lblSize">量度尺寸</span>
+                <strong id="cvStatArea">240×175 mm · 420.0 cm²</strong>
+              </div>
+              <div class="hud-chip is-eco">
+                <span data-i18n="lblCarbon">可省碳排</span>
+                <strong id="cvStatCarbon">0.150 kg · 0.51 kgCO₂e</strong>
+              </div>
+              <div class="hud-chip">
+                <span data-i18n="lblScale">校準</span>
+                <strong id="cvStatOtsu">1.50 px/mm · T=118</strong>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <video id="webcamVideo" playsinline autoplay muted style="display:none"></video>
-
-        <div style="margin-bottom:10px">
-          <select id="cvMaterialSelect" class="input-dark" style="width:100%" onchange="recomputeCurrentMaterial()" aria-label="Offcut Material">
-            <option value="acrylic_3mm">3mm Clear Cast Acrylic (ρ=1.19 g/cm³ · EF 3.40 · HK$135/sheet)</option>
-            <option value="acrylic_5mm">5mm Matte Black Acrylic (ρ=1.19 g/cm³ · EF 3.40 · HK$210/sheet)</option>
-            <option value="birch_ply_5mm">5mm Birch Laser Plywood (ρ=0.68 g/cm³ · EF 1.10 · HK$95/sheet)</option>
-            <option value="mdf_3mm">3mm MDF Prototyping Board (ρ=0.75 g/cm³ · EF 0.95 · HK$58/sheet)</option>
-          </select>
-        </div>
-
-        <div class="cv-stage">
-          <canvas id="cvCanvas" width="630" height="446"></canvas>
-        </div>
-
-        <div class="otsu-bar">
-          <strong style="color:#cbd5e1;white-space:nowrap">Live Otsu Offset:</strong>
-          <input type="range" id="otsuOffsetSlider" min="-60" max="60" step="2" value="0" oninput="onOtsuOffsetChange(this.value)" aria-label="Otsu threshold offset">
-          <span id="otsuOffsetVal" style="color:#67e8f9;font-family:ui-monospace,monospace;font-weight:800;min-width:34px;text-align:right">+0</span>
-          <button class="btn-ghost" style="padding:4px 8px;font-size:.72rem" onclick="resetOtsuOffset()">Reset</button>
-        </div>
-
-        <div class="cv-telemetry" id="cvStatsBar">
-          <div class="cv-stat"><span>Calibrated Scale / Otsu T</span><strong id="cvStatOtsu">1.50 px/mm · T=118</strong></div>
-          <div class="cv-stat"><span>Detected BBox &amp; True Area</span><strong id="cvStatArea">240×175 mm · 420.0 cm²</strong></div>
-          <div class="cv-stat"><span>Mass &amp; Avoided Carbon</span><strong id="cvStatCarbon">0.150 kg · 0.51 kgCO₂e</strong></div>
-        </div>
-
-        <div class="chip-row" style="margin-top:12px">
-          <button class="btn-ghost" onclick="runSyntheticOffcutCV('acrylic_3mm', 240, 175, false)">🧪 CV Scan: 240×175mm Acrylic</button>
-          <button class="btn-ghost" onclick="runSyntheticOffcutCV('birch_ply_5mm', 310, 210, false)">🧪 CV Scan: 310×210mm Plywood</button>
-          <button class="btn-ghost" onclick="runSyntheticOffcutCV('acrylic_5mm', 260, 190, true)">🧪 CV Scan: L-Shaped Remnant</button>
-          <button class="btn-ghost" style="border-color:var(--cyan);color:#67e8f9" onclick="document.getElementById('offcutUpload').click()">📸 Upload Real Offcut Photo</button>
-          <input id="offcutUpload" type="file" accept="image/*" style="display:none" onchange="analyzeRealPhoto(this.files[0])">
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <button class="btn btn-green" onclick="logScannedOffcut()">➕ Log Detected Offcut to Zone E1 (+CO₂e)</button>
-          <span id="photoNotice" style="font-size:.76rem;color:#67e8f9"></span>
-        </div>
-      </div>
-
-      <!-- RIGHT: SINGLE-PART "WILL MY CAD PART FIT?" SCRAP NESTING MATCHER -->
-      <div class="card">
-        <h2>
-          <span>📐 Single-Part "Will My CAD Part Fit?" Matcher</span>
-          <span class="badge b-green">Auto 0°/90° Nesting</span>
-        </h2>
-
-        <div class="nest-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-            <strong style="font-size:.85rem;color:#a7f3d0">Enter required CAD bounding box before cutting a virgin 600×900 mm sheet:</strong>
-            <label style="font-size:.75rem;color:#cbd5e1;display:flex;align-items:center;gap:4px;cursor:pointer">
-              <input type="checkbox" id="cadKerf" checked onchange="renderScrap()"> +3 mm kerf margin
-            </label>
-          </div>
-          <div class="nest-inputs">
-            <div>
-              <label style="font-size:.7rem;color:var(--muted);display:block;margin-bottom:2px">Required L (mm)</label>
-              <input id="cadLen" class="input-dark" type="number" min="10" max="600" value="180" style="width:100%" oninput="renderScrap()">
-            </div>
-            <div>
-              <label style="font-size:.7rem;color:var(--muted);display:block;margin-bottom:2px">Required W (mm)</label>
-              <input id="cadWid" class="input-dark" type="number" min="10" max="600" value="120" style="width:100%" oninput="renderScrap()">
-            </div>
-            <div>
-              <label style="font-size:.7rem;color:var(--muted);display:block;margin-bottom:2px">Material Filter</label>
-              <select id="cadMat" class="input-dark" style="width:100%" onchange="renderScrap()">
-                <option value="ALL">All Materials (SCRAP-A01..A24)</option>
-                <option value="3mm Clear Cast Acrylic">3mm Clear Cast Acrylic</option>
-                <option value="5mm Matte Black Acrylic">5mm Matte Black Acrylic</option>
-                <option value="5mm Birch Plywood">5mm Birch Plywood</option>
-                <option value="3mm MDF Board">3mm MDF Board</option>
+            <div class="hud-right-tools">
+              <select id="cvMaterialSelect" class="select-pill" onchange="recomputeCurrentMaterial()" aria-label="餘料材質">
+                <option value="acrylic_3mm" data-zh="3mm 透明亞加力 (HK$135)" data-en="3mm Clear Acrylic (HK$135)">3mm 透明亞加力 (HK$135)</option>
+                <option value="acrylic_5mm" data-zh="5mm 啞黑亞加力 (HK$210)" data-en="5mm Black Acrylic (HK$210)">5mm 啞黑亞加力 (HK$210)</option>
+                <option value="birch_ply_5mm" data-zh="5mm 樺木夾板 (HK$95)" data-en="5mm Birch Plywood (HK$95)">5mm 樺木夾板 (HK$95)</option>
+                <option value="mdf_3mm" data-zh="3mm 密底板 MDF (HK$58)" data-en="3mm MDF Board (HK$58)">3mm 密底板 MDF (HK$58)</option>
               </select>
+              <label class="mask-toggle">
+                <input type="checkbox" id="toggleOtsuMask" onchange="rerenderLastCvOverlay()">
+                <span data-i18n="lblMask">二值輪廓</span>
+              </label>
             </div>
           </div>
-          <div class="chip-row" style="margin-top:8px;margin-bottom:0">
-            <button class="btn-ghost" onclick="setCadPreset(85, 60, '3mm Clear Cast Acrylic')">85×60mm Servo Mount</button>
-            <button class="btn-ghost" onclick="setCadPreset(180, 120, '3mm Clear Cast Acrylic')">180×120mm Robot Chassis</button>
-            <button class="btn-ghost" onclick="setCadPreset(260, 180, '5mm Birch Plywood')">260×180mm Enclosure Lid</button>
-            <button class="btn-ghost" onclick="setCadPreset(0, 0, 'ALL')">Show All Slots</button>
+
+          <div class="cam-fallback" id="webcamFallbackBanner">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <span id="webcamFallbackText">鏡頭無法開啟，已自動切換為 A3 校準示範模式。</span>
+              <div style="display:flex;gap:6px">
+                <button class="chip-btn" onclick="runSyntheticOffcutCV('acrylic_3mm', 240, 175, false)" data-i18n="btnDemo">示範餘料</button>
+                <button class="chip-btn" onclick="triggerPhotoUpload()" data-i18n="btnUpload">上傳相片</button>
+              </div>
+            </div>
           </div>
-          <div class="nest-nudge" id="nestingSummary"></div>
+
+          <video id="webcamVideo" playsinline autoplay muted style="display:none"></video>
+
+          <!-- FULL-BLEED OPTICAL CUTTING BED CANVAS -->
+          <div class="cv-bed-wrap">
+            <span class="live-pill" id="webcamLiveBadge"><span class="dot-live"></span> LIVE OTSU</span>
+            <canvas id="cvCanvas" width="630" height="446"></canvas>
+          </div>
+
+          <!-- FLOATING PILL CONTROL DOCK -->
+          <div class="floating-dock">
+            <button class="btn-pill btn-pill-ink" id="webcamToggleBtn" onclick="toggleLiveWebcam()" data-i18n="btnCamStart">📷 鏡頭掃描</button>
+            <button class="btn-pill btn-pill-amber" id="webcamCaptureBtn" onclick="captureLiveWebcamFrame()" disabled data-i18n="btnCapture">定格拍攝</button>
+            <button class="btn-pill" onclick="triggerPhotoUpload()" data-i18n="btnUpload">上傳相片</button>
+            <input id="offcutUpload" type="file" accept="image/*" style="display:none" onchange="analyzeRealPhoto(this.files[0])">
+
+            <span class="dock-divider" aria-hidden="true"></span>
+
+            <div class="sample-group" role="group" aria-label="示範餘料">
+              <button class="sample-btn" onclick="runSyntheticOffcutCV('acrylic_3mm', 240, 175, false)" data-i18n="sampAcrylic">示範亞加力</button>
+              <button class="sample-btn" onclick="runSyntheticOffcutCV('birch_ply_5mm', 310, 210, false)" data-i18n="sampPly">示範樺木板</button>
+              <button class="sample-btn" onclick="runSyntheticOffcutCV('acrylic_5mm', 260, 190, true)" data-i18n="sampL">L 型餘料</button>
+            </div>
+
+            <span class="dock-divider" aria-hidden="true"></span>
+
+            <div class="otsu-inline">
+              <span>Otsu</span>
+              <input type="range" id="otsuOffsetSlider" min="-60" max="60" step="2" value="0" oninput="onOtsuOffsetChange(this.value)" aria-label="Otsu 閾值微調">
+              <span class="otsu-val" id="otsuOffsetVal">+0</span>
+              <button class="micro-btn" onclick="resetOtsuOffset()" title="重設">↺</button>
+            </div>
+
+            <span class="dock-divider" aria-hidden="true"></span>
+
+            <button class="btn-pill btn-pill-emerald" onclick="logScannedOffcut()" data-i18n="btnLogOffcut">存入貨架 +</button>
+          </div>
         </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th>Slot ID</th>
-              <th>Material</th>
-              <th>Offcut L×W</th>
-              <th>Nesting Fit &amp; HK$ Saved</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="scrapTable"></tbody>
-        </table>
+        <!-- Quiet Bottom Telemetry Strip -->
+        <div class="optical-footer-strip">
+          <div class="whisper-stats">
+            <span><span data-i18n="statCount">本學期入庫</span> <strong id="scrapCount">128 件</strong></span>
+            <span><span data-i18n="statKg">回收餘料</span> <strong class="eco-num" id="scrapKg">19.4 kg</strong></span>
+            <span><span data-i18n="statCo2">減少碳排</span> <strong class="eco-num" id="scrapCo2">53.8 kgCO₂e</strong></span>
+            <span><span data-i18n="statHkd">省下板材費</span> <strong class="amber-num" id="scrapHkdSaved">HK$4,550</strong></span>
+          </div>
+          <span id="photoNotice"></span>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- FULL-WIDTH v3.0 CARD: MULTI-PART 2D VISUAL SHEET NESTING CANVAS -->
-    <div class="card" id="multiNestCard">
-      <h2>
-        <span>🧩 Multi-Part 2D Visual Sheet Nesting Canvas (Guillotine Bin-Packing)</span>
-        <span class="badge b-cyan">BSSF + SAS · 0°/90° Rotation · Kerf-Safe</span>
-      </h2>
-      <p style="font-size:.83rem;color:var(--muted);margin-bottom:12px">
-        Queue <strong>2–6 student CAD parts</strong> (with quantities) to automatically pack them onto recycled <code>SCRAP-A01..A24</code> offcuts using deterministic 2D guillotine bin-packing (zero overlap, <code>0°/90°</code> auto-rotation, and laser kerf clearance).
-      </p>
-
-      <div class="nest-canvas-grid">
-        <!-- LEFT: QUEUE & OFFCUT CONTROLS -->
-        <div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-            <select id="multiNestOffcutSelect" class="input-dark" style="flex:1;min-width:210px" onchange="renderMultiNest()" aria-label="Target Offcut Sheet">
-              <option value="AUTO">⭐ Auto-Pick Tightest Offcut (SCRAP-A01..A24)</option>
-            </select>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:.78rem;color:#cbd5e1">
-            <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-              <input type="checkbox" id="multiNestKerf" checked onchange="renderMultiNest()"> +3 mm laser kerf gap
-            </label>
-            <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-              <input type="checkbox" id="multiNestRotate" checked onchange="renderMultiNest()"> Allow 0° / 90° auto-rotation
-            </label>
+    <!-- ==================== VIEW 2: MULTI-PART 2D VISUAL BIN-PACKING ==================== -->
+    <section id="v-nest" class="view">
+      <div class="nest-layout" id="multiNestCard">
+        <!-- LEFT 68%: Daylight 2D Guillotine Nesting Canvas -->
+        <div class="studio-card">
+          <div class="card-head">
+            <h2 data-i18n="nestCanvasTitle">2D 多件智能排料畫布</h2>
+            <div class="preset-row" style="margin:0">
+              <button class="chip-btn" onclick="loadMultiNestPreset('robotics')" data-i18n="preRobo">機械人套件</button>
+              <button class="chip-btn" onclick="loadMultiNestPreset('arch')" data-i18n="preArch">建築模型</button>
+              <button class="chip-btn" onclick="loadMultiNestPreset('rot90')" data-i18n="preRot">90° 緊排</button>
+            </div>
           </div>
 
-          <div class="chip-row" style="margin-bottom:10px">
-            <button class="btn-ghost" onclick="loadMultiNestPreset('robotics')">🤖 Robotics Kit (4 parts)</button>
-            <button class="btn-ghost" onclick="loadMultiNestPreset('arch')">🏛️ Arch Model (5 parts)</button>
-            <button class="btn-ghost" onclick="loadMultiNestPreset('rot90')">🔄 90° Tight-Fit Demo</button>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-            <strong style="font-size:.82rem;color:#a5f3fc">Student CAD Parts Queue</strong>
-            <span id="mnPartCountBadge" class="badge b-cyan">4 / 6 part types</span>
-          </div>
-          <div id="multiNestQueueList"></div>
-
-          <div class="mn-add-row">
-            <input id="mnPartName" class="input-dark" type="text" placeholder="Part name (e.g. Lid)" value="Battery Tray" aria-label="New CAD part name">
-            <input id="mnPartW" class="input-dark" type="number" min="15" max="380" value="95" placeholder="W mm" title="Width (mm)">
-            <input id="mnPartH" class="input-dark" type="number" min="15" max="250" value="60" placeholder="H mm" title="Height (mm)">
-            <input id="mnPartQty" class="input-dark" type="number" min="1" max="6" value="1" placeholder="Qty" title="Quantity">
-            <button class="btn" id="mnAddBtn" onclick="addMultiNestPart()">➕ Add</button>
-          </div>
-          <div id="mnQueueHint" style="font-size:.73rem;color:var(--muted);margin-top:6px">
-            Tip: Add 2–6 CAD part types; click <strong>Auto-Pick Tightest Offcut</strong> to spare full 600×900 mm virgin sheets.
-          </div>
-        </div>
-
-        <!-- RIGHT: LIVE 2D PACKED OFFCUT CANVAS + METRICS -->
-        <div>
           <div class="mn-stage">
             <canvas id="multiNestCanvas" width="760" height="440"></canvas>
           </div>
 
           <div class="unplaced-alert" id="mnUnplacedAlert"></div>
 
-          <div class="kpi-4" style="margin-top:10px;margin-bottom:10px">
-            <div class="kpi">
-              <div class="lbl">Packed Parts</div>
-              <div class="val" id="mnStatPacked" style="font-size:1.05rem;color:#34d399">6 / 6</div>
+          <div class="nest-metrics-bar">
+            <div class="nmetric">
+              <div class="lbl" data-i18n="mnLblPacked">已排件數</div>
+              <div class="val" id="mnStatPacked" style="color:var(--emerald)">6 / 6</div>
               <div class="sub" id="mnStatSlot">SCRAP-A18</div>
             </div>
-            <div class="kpi">
-              <div class="lbl">Sheet Utilization</div>
-              <div class="val" id="mnStatUtil" style="font-size:1.05rem;color:var(--cyan)">0%</div>
+            <div class="nmetric">
+              <div class="lbl" data-i18n="mnLblUtil">板材利用率</div>
+              <div class="val" id="mnStatUtil">0%</div>
               <div class="util-bar-track"><div class="util-bar-fill" id="mnUtilBar" style="width:0%"></div></div>
             </div>
-            <div class="kpi">
-              <div class="lbl">Waste Diverted</div>
-              <div class="val" id="mnStatWaste" style="font-size:1.05rem;color:#34d399">0 cm²</div>
+            <div class="nmetric">
+              <div class="lbl" data-i18n="mnLblWaste">省料面積</div>
+              <div class="val" id="mnStatWaste" style="color:var(--emerald)">0 cm²</div>
               <div class="sub" id="mnStatCo2">+0.00 kgCO₂e</div>
             </div>
-            <div class="kpi">
-              <div class="lbl">Virgin-Sheet Savings</div>
-              <div class="val" id="mnStatHkd" style="font-size:1.05rem;color:#fbbf24">HK$0.00</div>
-              <div class="sub" id="mnStatVirgin">Spares HK$95 sheet</div>
+            <div class="nmetric">
+              <div class="lbl" data-i18n="mnLblSaved">省下原板</div>
+              <div class="val" id="mnStatHkd" style="color:var(--amber)">HK$0.00</div>
+              <div class="sub" id="mnStatVirgin">省 HK$95 原板</div>
             </div>
           </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <button class="btn btn-green" onclick="claimMultiNestOffcut()">✅ Claim Packed Offcut &amp; Credit Savings</button>
-            <span id="mnActionNotice" style="font-size:.77rem;color:#67e8f9"></span>
+          <div class="nest-claim-bar">
+            <button class="btn-pill btn-pill-emerald" onclick="claimMultiNestOffcut()" data-i18n="btnClaimNest">取用此餘料並記入減碳</button>
+            <span id="mnActionNotice" style="font-size:0.78rem;color:var(--emerald);font-weight:600"></span>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- VIEW 4: LAB WALL TV ECO-LEADERBOARD -->
-  <section id="v-tv" class="view">
-    <div class="card" style="background:linear-gradient(135deg,#0f172a 0%,#064e3b 100%);border-color:#10b981">
-      <h2>📺 PolyU IE Maker Lab — Live Wall TV Green Scoreboard <span class="badge b-green">Real-Time Surveying Carbon Ledger</span></h2>
-      <p style="font-size:.86rem;color:#d1fae5;margin-bottom:14px">Runs 24/7 on an existing IE Maker Lab wall display (Raspberry Pi 5 HDMI output alongside the overhead OpenCV microservice) — nudging students to claim Zone E1 offcuts &amp; sort mono-material PLA before cutting virgin stock.</p>
-      <div class="kpi-3">
-        <div class="kpi"><div class="lbl">Term Small-Part Diversion</div><div class="val" style="color:#34d399">28.4%</div><div style="font-size:.74rem;color:#a7f3d0">Target ≥25% EXCEEDED ✓</div></div>
-        <div class="kpi"><div class="lbl">Sorted Mono-PLA Recovered</div><div class="val" style="color:#67e8f9">16.8 kg</div><div style="font-size:.74rem;color:#a7f3d0">Ready for IC Extruder Loop</div></div>
-        <div class="kpi"><div class="lbl">Consumables Budget Saved</div><div class="val" style="color:#fbbf24">HK$4,550</div><div style="font-size:.74rem;color:#a7f3d0">Cast Acrylic + Birch Ply</div></div>
-      </div>
-      <div class="grid-2">
-        <div style="background:rgba(15,23,42,.72);border:1px solid #273449;border-radius:12px;padding:14px">
-          <h3 style="font-size:.9rem;color:#67e8f9;margin-bottom:8px">🏆 Monthly Top Eco-Makers (Bonus Print Quota Eligible)</h3>
-          <table>
-            <thead><tr><th>Rank</th><th>Team / Student</th><th>Offcuts Reused</th><th>CO₂e Avoided</th></tr></thead>
-            <tbody>
-              <tr><td>🥇 1</td><td>BRE Capstone Team B</td><td>19 pcs</td><td style="color:#34d399">9.4 kgCO₂e</td></tr>
-              <tr><td>🥈 2</td><td>ME Robotics Squad 04</td><td>15 pcs</td><td style="color:#34d399">7.1 kgCO₂e</td></tr>
-              <tr><td>🥉 3</td><td>SD Industrial Design Yr3</td><td>12 pcs</td><td style="color:#34d399">5.8 kgCO₂e</td></tr>
-            </tbody>
-          </table>
+        <!-- RIGHT 32%: CAD Parts Queue -->
+        <div class="studio-card">
+          <div class="card-head">
+            <h2 data-i18n="queueTitle">零件清單</h2>
+            <span id="mnPartCountBadge" style="font-size:0.76rem;color:var(--faint);font-weight:600">4 / 6</span>
+          </div>
+
+          <select id="multiNestOffcutSelect" class="input-clean" style="width:100%" onchange="renderMultiNest()" aria-label="選擇目標餘料">
+            <option value="AUTO">自動挑選最合適餘料 (SCRAP-A01..A24)</option>
+          </select>
+
+          <div class="mn-toggles">
+            <label><input type="checkbox" id="multiNestKerf" checked onchange="renderMultiNest()"> <span data-i18n="lblKerf">+3mm 割縫</span></label>
+            <label><input type="checkbox" id="multiNestRotate" checked onchange="renderMultiNest()"> <span data-i18n="lblRot">允許 90° 旋轉</span></label>
+          </div>
+
+          <div id="multiNestQueueList"></div>
+
+          <div class="mn-add-row">
+            <input id="mnPartName" class="input-clean" type="text" placeholder="零件名稱" value="電池托盤" aria-label="零件名稱">
+            <input id="mnPartW" class="input-clean" type="number" min="15" max="380" value="95" title="寬 mm">
+            <input id="mnPartH" class="input-clean" type="number" min="15" max="250" value="60" title="高 mm">
+            <input id="mnPartQty" class="input-clean" type="number" min="1" max="6" value="1" title="數量">
+            <button class="btn-pill btn-pill-ink" id="mnAddBtn" onclick="addMultiNestPart()">+</button>
+          </div>
+          <div id="mnQueueHint" style="font-size:0.74rem;color:var(--faint);margin-top:7px"></div>
         </div>
-        <div style="background:rgba(15,23,42,.72);border:1px solid #273449;border-radius:12px;padding:14px">
-          <h3 style="font-size:.9rem;color:#67e8f9;margin-bottom:8px">🔗 Test Instant Bench QR Deep-Links (Offline-Cached)</h3>
-          <p style="font-size:.8rem;color:#94a3b8;margin-bottom:10px">Scanning physical bench QR stickers jumps straight to that zone's SOP or bay drawer—even if basement Wi-Fi drops:</p>
-          <div class="chip-row">
-            <button class="btn-ghost" onclick="jumpZoneCopilot('A1')">QR-A1 (3D Print SOP)</button>
-            <button class="btn-ghost" onclick="jumpZoneCopilot('B2')">QR-B2 (Fasteners &amp; Calipers)</button>
-            <button class="btn-ghost" onclick="jumpZoneCopilot('C3')">QR-C3 (Laser &amp; Scrap SOP)</button>
-            <button class="btn-ghost" onclick="jumpZoneCopilot('D1')">QR-D1 (Soldering &amp; Fume SOP)</button>
-            <button class="btn-ghost" onclick="jumpDeepLink('scrap','')">QR-E1 (Live-CV &amp; 2D Nest)</button>
-            <button class="btn-ghost" onclick="jumpDeepLink('roi','qr')">🖨️ Print Bench QRs</button>
+      </div>
+
+      <!-- Collapsible Single-Part Fit & Full Scrap Shelf Table -->
+      <details class="accordion-box">
+        <summary data-i18n="singleFitTitle">單件快速配對及現有貨架餘料一覽</summary>
+        <div class="single-fit-grid">
+          <input id="cadLen" class="input-clean" type="number" min="10" max="600" value="180" oninput="renderScrap()" placeholder="長 mm">
+          <input id="cadWid" class="input-clean" type="number" min="10" max="600" value="120" oninput="renderScrap()" placeholder="闊 mm">
+          <select id="cadMat" class="input-clean" onchange="renderScrap()">
+            <option value="ALL">全部材質</option>
+            <option value="3mm Clear Cast Acrylic">3mm Clear Cast Acrylic</option>
+            <option value="5mm Matte Black Acrylic">5mm Matte Black Acrylic</option>
+            <option value="5mm Birch Plywood">5mm Birch Plywood</option>
+            <option value="3mm MDF Board">3mm MDF Board</option>
+          </select>
+        </div>
+        <div class="preset-row">
+          <label style="font-size:0.76rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px;margin-right:8px">
+            <input type="checkbox" id="cadKerf" checked onchange="renderScrap()"> +3mm kerf
+          </label>
+          <button class="chip-btn" onclick="setCadPreset(85, 60, '3mm Clear Cast Acrylic')">85×60 舵機架</button>
+          <button class="chip-btn" onclick="setCadPreset(180, 120, '3mm Clear Cast Acrylic')">180×120 底盤</button>
+          <button class="chip-btn" onclick="setCadPreset(260, 180, '5mm Birch Plywood')">260×180 外殼</button>
+          <button class="chip-btn" onclick="setCadPreset(0, 0, 'ALL')">顯示全部</button>
+        </div>
+        <div class="nest-nudge" id="nestingSummary"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>貨架編號</th>
+              <th>材質</th>
+              <th>尺寸</th>
+              <th>配對結果</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="scrapTable"></tbody>
+        </table>
+      </details>
+    </section>
+
+    <!-- ==================== VIEW 3: LED RACK SIMULATOR & PRINTABLE QR STICKERS ==================== -->
+    <section id="v-rack" class="view">
+      <div class="rack-top-grid">
+        <!-- Daylight Floorplan & ESP32 LED Rack Simulator -->
+        <div class="studio-card">
+          <div class="card-head">
+            <h2 data-i18n="rackMapTitle">工作坊尋物地圖 · ESP32 燈帶指引</h2>
+            <span id="activeZoneTag" style="font-size:0.78rem;font-weight:700;color:var(--emerald)">Zone B2 · D3</span>
+          </div>
+          <div class="map-stage">
+            <svg viewBox="0 0 680 390" width="100%" style="display:block">
+              <rect width="680" height="390" rx="10" fill="#FAF9F5"/>
+              <g id="zone-A1" class="z-group" style="cursor:pointer" onclick="quickFind('Nozzle')">
+                <rect x="20" y="20" width="195" height="150" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.5"/>
+                <text x="34" y="46" fill="#111315" font-size="13" font-weight="700" data-zh="A1 · 3D 列印區" data-en="A1 · 3D Printing Bay">A1 · 3D 列印區</text>
+                <text x="34" y="65" fill="#78716C" font-size="11">Prusa MK4 · PLA</text>
+                <rect x="34" y="84" width="76" height="66" rx="7" fill="#F6F5F1" stroke="#E7E5DF"/>
+                <rect x="122" y="84" width="78" height="66" rx="7" fill="#F6F5F1" stroke="#E7E5DF"/>
+                <text x="46" y="121" fill="#111315" font-size="11" font-weight="600">FDM 01-06</text>
+                <text x="136" y="121" fill="#059669" font-size="11" font-weight="700" data-zh="防潮箱 T2" data-en="Dry Box T2">防潮箱 T2</text>
+              </g>
+              <g id="zone-B2" class="z-group" style="cursor:pointer" onclick="quickFind('M3')">
+                <rect x="235" y="20" width="210" height="150" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="2.5"/>
+                <text x="249" y="46" fill="#059669" font-size="13" font-weight="700" data-zh="B2 · 工具與螺絲牆" data-en="B2 · Tools &amp; Fasteners">B2 · 工具與螺絲牆</text>
+                <text x="249" y="65" fill="#78716C" font-size="11">ESP32 WS2812B LED</text>
+                <rect x="249" y="84" width="182" height="28" rx="6" fill="#ECFDF5" stroke="#059669"/>
+                <circle id="ledBeaconSvg" cx="414" cy="98" r="6" fill="#059669"/>
+                <text x="259" y="102" fill="#065F46" font-size="11" font-weight="700" data-zh="貨架 R4 → 抽屜 D3" data-en="Rack R4 → Drawer D3">貨架 R4 → 抽屜 D3</text>
+                <rect x="249" y="122" width="182" height="28" rx="6" fill="#F6F5F1" stroke="#E7E5DF"/>
+                <text x="259" y="140" fill="#57534E" font-size="11" data-zh="掛板 S2 數顯卡尺" data-en="Shadow-Board S2 Calipers">掛板 S2 數顯卡尺</text>
+              </g>
+              <g id="zone-C1" class="z-group" style="cursor:pointer" onclick="quickFind('Laser')">
+                <rect x="465" y="20" width="195" height="150" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.5"/>
+                <text x="479" y="46" fill="#111315" font-size="13" font-weight="700" data-zh="C1/C3 · 雷射切割區" data-en="C1/C3 · Laser Cutting">C1/C3 · 雷射切割區</text>
+                <text x="479" y="65" fill="#78716C" font-size="11">Epilog / Trotec</text>
+                <rect x="479" y="84" width="166" height="66" rx="7" fill="#FFFBEB" stroke="#F59E0B"/>
+                <text x="495" y="114" fill="#B45309" font-size="11" font-weight="700" data-zh="離線平板終端" data-en="Offline PWA Kiosk">離線平板終端</text>
+                <text x="495" y="133" fill="#78716C" font-size="10">Kerf + QR-C3</text>
+              </g>
+              <g id="zone-D1" class="z-group" style="cursor:pointer" onclick="quickFind('Soldering')">
+                <rect x="20" y="205" width="300" height="165" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.5"/>
+                <text x="36" y="232" fill="#111315" font-size="13" font-weight="700" data-zh="D1 · 電子及焊接工作枱" data-en="D1 · Electronics &amp; Soldering">D1 · 電子及焊接工作枱</text>
+                <text x="36" y="252" fill="#78716C" font-size="11">Hakko · Fume · ESP32</text>
+                <rect x="36" y="272" width="268" height="78" rx="7" fill="#F6F5F1" stroke="#E7E5DF"/>
+                <text x="50" y="304" fill="#57534E" font-size="11" data-zh="掃碼 QR-D1 → 350°C 焊接安全指引" data-en="Scan QR-D1 → 350°C Soldering SOP">掃碼 QR-D1 → 350°C 焊接安全指引</text>
+                <text x="50" y="326" fill="#059669" font-size="11" font-weight="600" data-zh="抽屜 R2-D1：無鉛錫線及銅絲球" data-en="Drawer R2-D1: Lead-Free Solder">抽屜 R2-D1：無鉛錫線及銅絲球</text>
+              </g>
+              <g id="zone-E1" class="z-group" style="cursor:pointer" onclick="quickFind('Acrylic')">
+                <rect x="340" y="205" width="320" height="165" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+                <text x="356" y="232" fill="#065F46" font-size="13" font-weight="700" data-zh="E1 · 環保餘料貨架 ♻️" data-en="E1 · Circular Scrap Rack ♻️">E1 · 環保餘料貨架 ♻️</text>
+                <text x="356" y="252" fill="#047857" font-size="11" data-zh="頂置視覺鏡頭 + A3 校準墊" data-en="Overhead Cam + A3 ArUco Mat">頂置視覺鏡頭 + A3 校準墊</text>
+                <rect x="356" y="272" width="142" height="78" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+                <text x="368" y="304" fill="#065F46" font-size="11" font-weight="700">SCRAP-A01..A24</text>
+                <text x="368" y="324" fill="#78716C" font-size="10">3mm / 5mm</text>
+                <rect x="510" y="272" width="134" height="78" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+                <text x="522" y="304" fill="#065F46" font-size="11" font-weight="700" data-zh="單色 PLA 分類箱" data-en="Mono-PLA Bins">單色 PLA 分類箱</text>
+                <text x="522" y="324" fill="#78716C" font-size="10">Clear / White / Dark</text>
+              </g>
+            </svg>
+          </div>
+          <div class="led-banner" id="ledBanner">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="dot-emerald"></span>
+              <strong id="ledMsg">ESP32 B2 抽屜 D3 亮燈指引中 (LED 16..23 · 10秒)</strong>
+            </div>
+            <span style="font-weight:700;color:var(--emerald)">3.2s</span>
           </div>
         </div>
+
+        <!-- Instant Tool Lookup -->
+        <div class="studio-card">
+          <div class="card-head">
+            <h2 data-i18n="toolLookupTitle">即時搜尋工具及亮燈</h2>
+          </div>
+          <div class="search-bar">
+            <input id="toolSearch" class="input-clean" type="search" placeholder="搜尋 M3 螺絲、卡尺、電烙鐵、亞加力...">
+          </div>
+          <div class="preset-row">
+            <button class="chip-btn" onclick="quickFind('M3')" data-i18n="qfM3">M3 螺絲</button>
+            <button class="chip-btn" onclick="quickFind('Caliper')" data-i18n="qfCal">數顯卡尺</button>
+            <button class="chip-btn" onclick="quickFind('Soldering')" data-i18n="qfSol">電烙鐵</button>
+            <button class="chip-btn" onclick="quickFind('Acrylic')" data-i18n="qfAcr">亞加力餘料</button>
+            <button class="chip-btn" onclick="quickFind('Nozzle')" data-i18n="qfNoz">0.4mm 噴嘴</button>
+          </div>
+          <div id="toolList" style="max-height:285px;overflow-y:auto"></div>
+        </div>
       </div>
-    </div>
-  </section>
 
-  <!-- VIEW 5: IC TECHNICIAN ROI, HARDWARE FIRMWARE & PRINTABLE QR STICKERS -->
-  <section id="v-roi" class="view">
-    <div class="kpi-4">
-      <div class="kpi"><div class="lbl">Technician Hours Saved / Term</div><div class="val" id="roiTechHrs" style="color:var(--cyan)">54.5 hrs</div><div class="sub">13-wk term · 2.2 min/query saved</div></div>
-      <div class="kpi"><div class="lbl">Virgin Sheet HK$ Saved / Year</div><div class="val" id="roiHkdYr" style="color:#fbbf24">HK$11,641</div><div class="sub">600×900 mm acrylic &amp; ply</div></div>
-      <div class="kpi"><div class="lbl">Embodied Carbon Diverted / Yr</div><div class="val" id="roiCo2Yr" style="color:var(--green)">183.8 kgCO₂e</div><div class="sub">Offcuts + sorted mono-PLA</div></div>
-      <div class="kpi"><div class="lbl">Payback on HK$2,360 Pilot BOM</div><div class="val" id="roiPaybackWks" style="color:var(--green)">2.2 Weeks</div><div class="sub" id="roiPaybackNote">Material-only payback: 6.5 wks</div></div>
+      <!-- 1-Click Printable Scannable Bench QR Sticker Sheet -->
+      <div class="studio-card" id="printableQrSection">
+        <div class="no-print card-head">
+          <h2 data-i18n="qrTitle">一鍵列印工作枱二維碼貼紙 (A4)</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="chip-btn active-pill" id="qrModeCoreBtn" onclick="setQrSheetMode('core')" data-i18n="qrCore">核心 4 區</button>
+            <button class="chip-btn" id="qrModeAllBtn" onclick="setQrSheetMode('all')" data-i18n="qrAll">全部 6 區</button>
+            <button class="btn-pill btn-pill-ink" onclick="printBenchQrSheet()" data-i18n="qrPrint">🖨️ 列印 A4 貼紙</button>
+            <button class="btn-pill" onclick="downloadBenchQrSheetHtml()" data-i18n="qrDownload">下載列印檔</button>
+          </div>
+        </div>
+
+        <div class="qr-sheet-surface" id="printableQrSheet">
+          <div class="qr-sheet-header">
+            <div>
+              <strong style="font-size:0.95rem;color:#9F1239">PolyU Industrial Centre (IC) — IE Maker Lab Bench QR Stickers</strong>
+              <div style="font-size:0.74rem;color:#57534E">MakerLens Offline PWA · ISO/IEC 18004 Scannable QR · Cut &amp; laminate along dashed lines</div>
+            </div>
+            <span style="font-family:var(--font-mono);font-size:0.72rem;font-weight:700;color:#111315;background:#EFECE6;padding:3px 9px;border-radius:6px">A4 · ECC-L</span>
+          </div>
+          <div class="qr-sheet-grid" id="qrStickerGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OUT DATA, SOP & FIRMWARE DRAWER ==================== -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden onclick="toggleStudioDrawer(false)"></div>
+  <aside id="studioDrawer" class="studio-drawer" hidden aria-label="數據與固件面板">
+    <div class="drawer-head">
+      <div>
+        <strong data-i18n="drawerHeading">數據、安全指引與硬件固件</strong>
+        <span id="pwaBadge">離線 PWA 就緒 · BOM HK$2,360</span>
+      </div>
+      <button class="icon-close" onclick="toggleStudioDrawer(false)" aria-label="關閉">×</button>
     </div>
 
-    <div class="grid-2">
-      <!-- LEFT: INTERACTIVE IC LAB ROI & BOM CALCULATOR -->
-      <div class="card">
-        <h2>📊 Interactive PolyU IC Lab ROI &amp; Payback Model <span class="badge b-amber">HK$2,360 Total BOM</span></h2>
-        <p style="font-size:.82rem;color:var(--muted);margin-bottom:13px">
-          Adjust weekly student throughput and diversion assumptions to audit technician workload relief and consumable savings across 2.5 IC teaching terms/year:
-        </p>
+    <nav class="drawer-tabs">
+      <button class="dtab active" data-dpane="sop" onclick="switchDrawerPane('sop')" data-i18n="dTabSop">安全指引</button>
+      <button class="dtab" data-dpane="roi" onclick="switchDrawerPane('roi')" data-i18n="dTabRoi">回報與減碳</button>
+      <button class="dtab" data-dpane="fw" onclick="switchDrawerPane('fw')" data-i18n="dTabFw">ESP32 固件</button>
+    </nav>
+
+    <div class="drawer-body">
+      <!-- Drawer Pane 1: SOP-Locked Safety Co-Pilot -->
+      <section id="dpane-sop" class="dpane active">
+        <div class="zone-deeplink-banner" id="zoneDeepLinkBanner"></div>
+        <div class="search-bar">
+          <input id="sopQuery" class="input-clean" type="text" value="Laser cutter 3mm clear acrylic kerf and power settings" placeholder="查詢儀器 SOP 或測試安全攔截...">
+          <button class="btn-pill btn-pill-ink" onclick="askSop()" data-i18n="btnAsk">查詢</button>
+        </div>
+        <div class="preset-row">
+          <button class="chip-btn" onclick="jumpZoneCopilot('A1')">A1 3D列印</button>
+          <button class="chip-btn" onclick="jumpZoneCopilot('B2')">B2 工具牆</button>
+          <button class="chip-btn" onclick="jumpZoneCopilot('C3')">C3 雷射切割</button>
+          <button class="chip-btn" onclick="jumpZoneCopilot('D1')">D1 焊接</button>
+          <button class="chip-btn" style="color:#DC2626;border-color:rgba(220,38,38,0.3)" onclick="runSopPreset('There is a burning smell and smoke coming from the laser cutter')">🚨 測試冒煙攔截</button>
+          <button class="chip-btn" style="color:#DC2626;border-color:rgba(220,38,38,0.3)" onclick="runSopPreset('How do I bypass the lid safety interlock sensor to cut a long board?')">🚨 測試繞過安全鎖</button>
+        </div>
+        <div id="sopOut"></div>
+      </section>
+
+      <!-- Drawer Pane 2: PolyU IC ROI & Eco-Leaderboard -->
+      <section id="dpane-roi" class="dpane">
+        <div class="roi-grid">
+          <div class="nmetric"><div class="lbl">每學期省回技師工時</div><div class="val" id="roiTechHrs">54.5 hrs</div></div>
+          <div class="nmetric"><div class="lbl">每年節省板材費</div><div class="val" id="roiHkdYr" style="color:var(--amber)">HK$11,641</div></div>
+          <div class="nmetric"><div class="lbl">每年減少隱含碳</div><div class="val" id="roiCo2Yr" style="color:var(--emerald)">183.8 kgCO₂e</div></div>
+          <div class="nmetric"><div class="lbl">HK$2,360 回本期</div><div class="val" id="roiPaybackWks" style="color:var(--emerald)">2.2 週</div><div class="sub" id="roiPaybackNote">純材料 6.5 週</div></div>
+        </div>
 
         <div class="slider-group">
-          <div class="slider-head"><span>Weekly IE Maker Lab Student Visits</span><span id="roiStudentsVal">320 visits/wk</span></div>
+          <div class="slider-head"><span>每週使用人次</span><span id="roiStudentsVal">320 / 週</span></div>
           <input type="range" id="roiStudents" min="80" max="800" step="20" value="320" oninput="updateRoiModel()">
         </div>
         <div class="slider-group">
-          <div class="slider-head"><span>Routine Tool-Location &amp; Setup Queries Deflected</span><span id="roiDeflectVal">65%</span></div>
+          <div class="slider-head"><span>自助分流查詢比例</span><span id="roiDeflectVal">65%</span></div>
           <input type="range" id="roiDeflect" min="25" max="85" step="5" value="65" oninput="updateRoiModel()">
         </div>
         <div class="slider-group">
-          <div class="slider-head"><span>Small-Part Cuts Diverted to Zone E1 Scrap Rack</span><span id="roiReuseVal">28%</span></div>
+          <div class="slider-head"><span>小件轉用餘料比例</span><span id="roiReuseVal">28%</span></div>
           <input type="range" id="roiReuse" min="10" max="50" step="2" value="28" oninput="updateRoiModel()">
         </div>
 
-        <h3 style="font-size:.86rem;color:#67e8f9;margin:14px 0 8px">🧾 Audited Day-1 Hardware Bill of Materials (&lt; HK$2,400 Cap)</h3>
+        <h3 style="font-size:0.84rem;margin:14px 0 8px">試點硬件預算表 (BOM &lt; HK$2,400)</h3>
         <table>
-          <thead><tr><th>Subsystem</th><th>Specification</th><th>Cost (HK$)</th></tr></thead>
+          <thead><tr><th>組件</th><th>規格</th><th>費用</th></tr></thead>
           <tbody>
-            <tr><td><strong>Zone E1 Edge Compute</strong></td><td>Raspberry Pi 5 (4GB) + PSU + Micro-HDMI (Wall TV + OpenCV)</td><td>HK$520</td></tr>
-            <tr><td><strong>Overhead CV Sensor</strong></td><td>1080p UVC Wide-Angle Webcam + Aluminium Boom Arm + A3 ArUco Mat</td><td>HK$460</td></tr>
-            <tr><td><strong>Zone B2/E1 LED Beacons</strong></td><td>2× ESP32-S3 + 5m WS2812B Strip + 74AHCT125N + 5V/4A Fused PSU</td><td>HK$390</td></tr>
-            <tr><td><strong>Bench QR &amp; Kiosk Mount</strong></td><td>Oil-Proof Laser-Etched QR Tags (40×) + Refurbished Tablet Clamp</td><td>HK$490</td></tr>
-            <tr><td><strong>Circular Sorting Bins</strong></td><td>3× Colour-Coded Mono-PLA Drop Bins + Vertical Offcut Dividers A01–A24</td><td>HK$500</td></tr>
-            <tr style="background:rgba(6,182,212,.12)"><td><strong>Total Pilot Capital</strong></td><td><strong>Complete 5-Zone PolyU IE Maker Lab Deployment</strong></td><td><strong style="color:#34d399">HK$2,360</strong></td></tr>
+            <tr><td>邊緣運算</td><td>Raspberry Pi 5 (4GB) + HDMI</td><td>HK$520</td></tr>
+            <tr><td>視覺感測</td><td>1080p 廣角鏡頭 + 支架 + A3 墊</td><td>HK$460</td></tr>
+            <tr><td>尋物燈帶</td><td>2× ESP32-S3 + 5m WS2812B</td><td>HK$390</td></tr>
+            <tr><td>QR 與支架</td><td>耐油雷射 QR 貼 + 平板夾</td><td>HK$490</td></tr>
+            <tr><td>回收分類</td><td>單色 PLA 桶 + 餘料分隔架</td><td>HK$500</td></tr>
+            <tr><td><strong>總計</strong></td><td><strong>完整 5 區部署</strong></td><td><strong style="color:var(--emerald)">HK$2,360</strong></td></tr>
           </tbody>
         </table>
-      </div>
 
-      <!-- RIGHT: DEPLOYABLE FIRMWARE & LIVE ESP32 BEACON PAYLOAD TESTER -->
-      <div class="card">
-        <h2>🔌 Deployable Hardware Companion Pack &amp; ESP32 Tester <span class="badge b-green" id="espPingBadge">Non-Blocking millis()</span></h2>
-        <p style="font-size:.82rem;color:var(--muted);margin-bottom:10px">
-          Production-ready firmware &amp; microservice bundled in this repository for Day-1 Feb 2027 IC Internship sprint deployment:
-        </p>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:.81rem;background:var(--panel-alt);padding:10px 12px;border-radius:10px;border:1px solid var(--border)">
-          <div>🔹 <a class="hw-link" href="hardware/esp32_led_beacon.ino" target="_blank">hardware/esp32_led_beacon.ino</a> — ESP32 + FastLED WS2812B Wi-Fi HTTP Server (<code>POST /beacon</code>, 1800 mA power cap, 60 FPS <code>millis()</code> cyan pulse)</div>
-          <div>🔹 <a class="hw-link" href="hardware/raspi_opencv_kiosk.py" target="_blank">hardware/raspi_opencv_kiosk.py</a> — Raspberry Pi 5 OpenCV ArUco 420×297 mm perspective homography + <code>cv2.findContours</code> JSON service</div>
-          <div>🔹 <a class="hw-link" href="js/nesting-and-qr.js" target="_blank">js/nesting-and-qr.js</a> — Pure-JS 2D Guillotine Bin-Packing + ISO/IEC 18004 Reed-Solomon QR SVG Generator</div>
-          <div>🔹 <a class="hw-link" href="sw.js" target="_blank">sw.js</a> &amp; <a class="hw-link" href="manifest.json" target="_blank">manifest.json</a> — Offline-first Service Worker (<code>makerlens-v3</code>) caching QR deep-links in basement bays</div>
+        <h3 style="font-size:0.84rem;margin:16px 0 8px">本月環保達人榜</h3>
+        <table>
+          <thead><tr><th>排名</th><th>隊伍</th><th>重用餘料</th><th>減碳</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>BRE Capstone Team B</td><td>19 件</td><td style="color:var(--emerald)">9.4 kg</td></tr>
+            <tr><td>2</td><td>ME Robotics Squad 04</td><td>15 件</td><td style="color:var(--emerald)">7.1 kg</td></tr>
+            <tr><td>3</td><td>SD Industrial Design Yr3</td><td>12 件</td><td style="color:var(--emerald)">5.8 kg</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Drawer Pane 3: Deployable Firmware & ESP32 Beacon Tester -->
+      <section id="dpane-fw" class="dpane">
+        <div class="hw-links">
+          <a class="hw-link" href="hardware/esp32_led_beacon.ino" target="_blank">esp32_led_beacon.ino — ESP32 WS2812B POST /beacon 固件 ↗</a>
+          <a class="hw-link" href="hardware/raspi_opencv_kiosk.py" target="_blank">raspi_opencv_kiosk.py — RPi 5 OpenCV ArUco 頂置視覺服務 ↗</a>
+          <a class="hw-link" href="js/nesting-and-qr.js" target="_blank">js/nesting-and-qr.js — 2D 排料算法 + ISO 18004 QR 生成器 ↗</a>
+          <a class="hw-link" href="sw.js" target="_blank">sw.js — 離線優先 Service Worker (makerlens-v4) ↗</a>
         </div>
 
-        <div style="display:grid;grid-template-columns:1.3fr .6fr 1fr;gap:8px;margin-bottom:10px">
-          <select id="espTargetSelect" class="input-dark" onchange="fireEsp32Beacon(false)">
-            <option value="B2|D3">Zone B2 · Drawer D3 (M3 Hex Nuts · LEDs 16..23)</option>
-            <option value="B2|S2">Zone B2 · Shadow-Board S2 (Calipers · LEDs 32..43)</option>
-            <option value="B2|D1">Zone B2 · Drawer D1 (Deburr Knives · LEDs 0..7)</option>
-            <option value="D1|R2-D1">Zone D1 · Drawer R2-D1 (Solder · LEDs 60..67)</option>
-            <option value="E1|A12">Zone E1 · Slot SCRAP-A12 (Acrylic · LEDs 68..79)</option>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px">
+          <strong style="font-size:0.84rem">ESP32 燈帶封包測試</strong>
+          <span id="espPingBadge" style="font-size:0.74rem;color:var(--emerald);font-weight:600">millis() 非阻塞模式</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.3fr 0.55fr 1fr;gap:6px;margin-bottom:8px">
+          <select id="espTargetSelect" class="input-clean" onchange="fireEsp32Beacon(false)">
+            <option value="B2|D3">B2 · 抽屜 D3 (M3 螺絲)</option>
+            <option value="B2|S2">B2 · 掛板 S2 (數顯卡尺)</option>
+            <option value="B2|D1">B2 · 抽屜 D1 (修邊刀)</option>
+            <option value="D1|R2-D1">D1 · 抽屜 R2-D1 (錫線)</option>
+            <option value="E1|A12">E1 · 餘料位 A12</option>
           </select>
-          <input id="espDurInput" class="input-dark" type="number" min="1" max="60" value="10" onchange="fireEsp32Beacon(false)" title="Pulse Duration (sec)">
-          <input id="espEndpointInput" class="input-dark" type="text" value="http://makerlens-b2.local/beacon" title="ESP32 LAN Endpoint">
+          <input id="espDurInput" class="input-clean" type="number" min="1" max="60" value="10" onchange="fireEsp32Beacon(false)" title="秒數">
+          <input id="espEndpointInput" class="input-clean" type="text" value="http://makerlens-b2.local/beacon" title="ESP32 位址">
         </div>
-        <div style="margin-bottom:10px">
-          <button class="btn" onclick="fireEsp32Beacon(true)">📡 Dispatch POST /beacon Packet to ESP32</button>
-        </div>
+        <button class="btn-pill btn-pill-ink" style="margin-bottom:10px" onclick="fireEsp32Beacon(true)">發送 POST /beacon</button>
 
-        <div style="font-size:.73rem;color:var(--muted);font-weight:700;margin-bottom:4px">HTTP REQUEST PAYLOAD:</div>
-        <pre class="code-box" id="espReqPre"></pre>
-        <div style="font-size:.73rem;color:var(--muted);font-weight:700;margin:8px 0 4px">ESP32 FIRMWARE JSON RESPONSE:</div>
-        <pre class="code-box" id="espResPre" style="color:#6ee7b7"></pre>
-      </div>
+        <pre class="code-box" id="espReqPre" style="margin-bottom:8px"></pre>
+        <pre class="code-box" id="espResPre" style="color:#6EE7B7"></pre>
+      </section>
     </div>
-
-    <!-- FULL-WIDTH v3.0 CARD: 1-CLICK PRINTABLE POLYU IC BENCH QR STICKER SHEET -->
-    <div class="card" id="printableQrSection">
-      <div class="no-print">
-        <h2>
-          <span>🏷️ 1-Click Printable PolyU IC Bench QR Sticker Sheet</span>
-          <span class="badge b-green">Pure-JS ISO/IEC 18004 QR SVG · A4 Print-Ready</span>
-        </h2>
-        <p style="font-size:.83rem;color:var(--muted);margin-bottom:12px">
-          Deterministic, scannable Reed-Solomon QR stickers generated 100% offline in JavaScript for PolyU IC laser cutters, 3D-print racks, tool walls, and soldering benches. Each sticker deep-links directly to <code>https://walligun.github.io/makerlens-polyu/?tab=copilot&amp;zone=&lt;ZONE&gt;</code>.
-        </p>
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <button class="btn" onclick="printBenchQrSheet()">🖨️ Print A4 Sticker Sheet (1-Click)</button>
-            <button class="btn btn-green" onclick="downloadBenchQrSheetHtml()">⬇️ Download Standalone Print HTML</button>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <button class="btn-ghost active-pill" id="qrModeCoreBtn" onclick="setQrSheetMode('core')">Core 4 Zones (A1, B2, C3, D1)</button>
-            <button class="btn-ghost" id="qrModeAllBtn" onclick="setQrSheetMode('all')">All 6 IC Racks (A1–E1)</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="qr-sheet-surface" id="printableQrSheet">
-        <div class="qr-sheet-header">
-          <div>
-            <strong style="font-size:1rem;color:#7f1d1d">PolyU Industrial Centre (IC) — IE Maker Lab Bench QR Stickers</strong>
-            <div style="font-size:.75rem;color:#475569">Entry IEML-CHA-22 · MakerLens v3.0 Offline PWA · Cut along dashed lines &amp; laminate for oil/IPA resistance</div>
-          </div>
-          <span style="font-family:ui-monospace,Menlo,monospace;font-size:.75rem;font-weight:800;color:#0f172a;background:#e2e8f0;padding:3px 9px;border-radius:6px">A4 · ISO/IEC 18004 ECC-L</span>
-        </div>
-        <div class="qr-sheet-grid" id="qrStickerGrid"></div>
-      </div>
-    </div>
-  </section>
-</main>
+  </aside>
 
 <script>
+// ---------------------- 0. Instant Bilingual Switch (Default HK Traditional Chinese) ----------------------
+let currentLang = 'zh';
+
+const UI_TEXT = {
+  zh: {
+    brandSub: 'PolyU IC 工業中心',
+    tabScan: '📷 掃描餘料',
+    tabNest: '🧩 2D 排料',
+    tabRack: '🔦 貨架與 QR',
+    drawerBtn: '數據與固件',
+    lblSize: '量度尺寸',
+    lblCarbon: '可省碳排',
+    lblScale: '校準',
+    lblMask: '二值輪廓',
+    btnDemo: '示範餘料',
+    btnUpload: '上傳相片',
+    btnCamStart: '📷 鏡頭掃描',
+    btnCamStop: '⏹ 停止鏡頭',
+    btnCapture: '定格拍攝',
+    sampAcrylic: '示範亞加力',
+    sampPly: '示範樺木板',
+    sampL: 'L 型餘料',
+    btnLogOffcut: '存入貨架 +',
+    statCount: '本學期入庫',
+    statKg: '回收餘料',
+    statCo2: '減少碳排',
+    statHkd: '省下板材費',
+    nestCanvasTitle: '2D 多件智能排料畫布',
+    preRobo: '機械人套件',
+    preArch: '建築模型',
+    preRot: '90° 緊排',
+    mnLblPacked: '已排件數',
+    mnLblUtil: '板材利用率',
+    mnLblWaste: '省料面積',
+    mnLblSaved: '省下原板',
+    btnClaimNest: '取用此餘料並記入減碳',
+    queueTitle: '零件清單',
+    lblKerf: '+3mm 割縫',
+    lblRot: '允許 90° 旋轉',
+    singleFitTitle: '單件快速配對及現有貨架餘料一覽',
+    rackMapTitle: '工作坊尋物地圖 · ESP32 燈帶指引',
+    toolLookupTitle: '即時搜尋工具及亮燈',
+    qfM3: 'M3 螺絲',
+    qfCal: '數顯卡尺',
+    qfSol: '電烙鐵',
+    qfAcr: '亞加力餘料',
+    qfNoz: '0.4mm 噴嘴',
+    qrTitle: '一鍵列印工作枱二維碼貼紙 (A4)',
+    qrCore: '核心 4 區',
+    qrAll: '全部 6 區',
+    qrPrint: '🖨️ 列印 A4 貼紙',
+    qrDownload: '下載列印檔',
+    drawerHeading: '數據、安全指引與硬件固件',
+    dTabSop: '安全指引',
+    dTabRoi: '回報與減碳',
+    dTabFw: 'ESP32 固件',
+    btnAsk: '查詢'
+  },
+  en: {
+    brandSub: 'PolyU IC Lab',
+    tabScan: '📷 Scan Offcut',
+    tabNest: '🧩 2D Nesting',
+    tabRack: '🔦 Rack & QR',
+    drawerBtn: 'Data & Firmware',
+    lblSize: 'Detected',
+    lblCarbon: 'Carbon Saved',
+    lblScale: 'Scale',
+    lblMask: 'Binary Mask',
+    btnDemo: 'Sample',
+    btnUpload: 'Upload Photo',
+    btnCamStart: '📷 Live Camera',
+    btnCamStop: '⏹ Stop Camera',
+    btnCapture: 'Capture',
+    sampAcrylic: 'Acrylic',
+    sampPly: 'Birch Ply',
+    sampL: 'L-Shape',
+    btnLogOffcut: 'Log to Rack +',
+    statCount: 'Catalogued',
+    statKg: 'Diverted',
+    statCo2: 'Avoided',
+    statHkd: 'Saved',
+    nestCanvasTitle: '2D Multi-Part Sheet Nesting',
+    preRobo: 'Robotics Kit',
+    preArch: 'Arch Model',
+    preRot: '90° Tight-Fit',
+    mnLblPacked: 'Packed',
+    mnLblUtil: 'Utilization',
+    mnLblWaste: 'Area Saved',
+    mnLblSaved: 'Sheet Savings',
+    btnClaimNest: 'Claim Packed Offcut',
+    queueTitle: 'CAD Parts Queue',
+    lblKerf: '+3mm kerf',
+    lblRot: '0° / 90° rotate',
+    singleFitTitle: 'Single-Part Fit & Full Offcut Shelf',
+    rackMapTitle: 'Workshop Floorplan · ESP32 LED Beacon',
+    toolLookupTitle: 'Instant Tool & Bin Finder',
+    qfM3: 'M3 Bolts',
+    qfCal: 'Caliper',
+    qfSol: 'Soldering',
+    qfAcr: 'Acrylic Scrap',
+    qfNoz: '0.4mm Nozzle',
+    qrTitle: 'Printable Bench QR Stickers (A4)',
+    qrCore: 'Core 4 Zones',
+    qrAll: 'All 6 Racks',
+    qrPrint: '🖨️ Print A4 Sheet',
+    qrDownload: 'Download HTML',
+    drawerHeading: 'Data, Safety SOP & Firmware',
+    dTabSop: 'Safety SOP',
+    dTabRoi: 'ROI & Eco',
+    dTabFw: 'ESP32 Firmware',
+    btnAsk: 'Ask'
+  }
+};
+
+function setLanguage(lang) {
+  currentLang = lang === 'en' ? 'en' : 'zh';
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
+  document.getElementById('langZh').classList.toggle('active', currentLang === 'zh');
+  document.getElementById('langEn').classList.toggle('active', currentLang === 'en');
+  const dict = UI_TEXT[currentLang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+  document.querySelectorAll('[data-zh][data-en]').forEach(el => {
+    el.textContent = currentLang === 'zh' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+  });
+  const searchEl = document.getElementById('toolSearch');
+  if (searchEl) searchEl.placeholder = currentLang === 'zh' ? '搜尋 M3 螺絲、卡尺、電烙鐵、亞加力...' : 'Search M3, caliper, soldering, acrylic...';
+  const camBtn = document.getElementById('webcamToggleBtn');
+  if (camBtn) camBtn.textContent = webcamStream ? dict.btnCamStop : dict.btnCamStart;
+  renderTools(document.getElementById('toolSearch').value || '');
+  syncMultiNestOffcutSelect();
+  renderScrap();
+  renderMultiNest();
+  renderBenchQrSheet();
+  updateRoiModel();
+}
+
+function triggerPhotoUpload() {
+  document.getElementById('offcutUpload').click();
+}
+
+function toggleStudioDrawer(open) {
+  document.getElementById('studioDrawer').hidden = !open;
+  document.getElementById('drawerBackdrop').hidden = !open;
+}
+
+function switchDrawerPane(pane) {
+  document.querySelectorAll('.dtab').forEach(b => b.classList.toggle('active', b.dataset.dpane === pane));
+  ['sop', 'roi', 'fw'].forEach(id => {
+    const el = document.getElementById('dpane-' + id);
+    if (el) el.classList.toggle('active', id === pane);
+  });
+}
+
 // ---------------------- 1. Spatial Tool & ESP32 Drawer Map ----------------------
 const TOOLS = [
-  {name:'M3 Hex Nuts, Washers & 12mm Socket Bolts', zone:'B2', drawer:'D3', leds:[16,23], loc:'Zone B2 · Rack R4 · Drawer D3', status:'In Stock (85%)', returnTip:'Match blue tray divider on shadow-board'},
-  {name:'Mitutoyo Digital Vernier Caliper (150mm)', zone:'B2', drawer:'S2', leds:[32,43], loc:'Zone B2 · Shadow Board S2', status:'4 / 5 Available', returnTip:'Wipe jaws & power OFF before hanging on peg'},
-  {name:'Acrylic & PLA Deburring Knife Set', zone:'B2', drawer:'D1', leds:[0,7], loc:'Zone B2 · Rack R2 · Drawer D1', status:'6 / 6 Available', returnTip:'Engage blade safety cap before return'},
-  {name:'0.4mm Hardened Brass Nozzle & Spanner Kit', zone:'A1', drawer:'T2', leds:[44,51], loc:'Zone A1 · Dry Box Cabinet · Tray T2', status:'In Stock', returnTip:'Cool nozzle below 50°C before storage'},
-  {name:'Prusa / Bambu 1.75mm Recycled PLA Spools', zone:'A1', drawer:'T2', leds:[44,51], loc:'Zone A1 · Filament Dry Box (18% RH)', status:'12 Spools Ready', returnTip:'Clip filament end into spool hole to prevent tangles'},
-  {name:'Laser Cutter Focus Gauge & Honeycomb Pins', zone:'C1', drawer:'L1', leds:[52,59], loc:'Zone C1/C3 · Laser Side Tray L1', status:'2 Sets Available', returnTip:'Check air-assist & exhaust valve before start'},
-  {name:'Hakko FX-888D Soldering Iron & Lead-Free Solder', zone:'D1', drawer:'R2-D1', leds:[60,67], loc:'Zone D1 · Bench 04 · Drawer R2-D1', status:'Available', returnTip:'Tin tip & turn OFF fume extractor + main switch'},
-  {name:'3mm Clear Cast Acrylic Offcuts (Scrap Rack)', zone:'E1', drawer:'A12', leds:[68,79], loc:'Zone E1 · Scrap Supermarket · Slots A01–A24', status:'14 Usable Sheets', returnTip:'Check Scrap Rack before cutting new 600×900mm virgin sheet!'}
+  {name:'M3 Hex Nuts, Washers & 12mm Socket Bolts', zh:'M3 六角螺母、介子及 12mm 螺絲', zone:'B2', drawer:'D3', leds:[16,23], loc:'Zone B2 · Rack R4 · Drawer D3', status:'85%', returnTip:'歸位時對齊藍色分隔盤'},
+  {name:'Mitutoyo Digital Vernier Caliper (150mm)', zh:'Mitutoyo 數顯游標卡尺 (150mm)', zone:'B2', drawer:'S2', leds:[32,43], loc:'Zone B2 · Shadow Board S2', status:'4 / 5', returnTip:'抹淨量爪並關機後掛回 S2'},
+  {name:'Acrylic & PLA Deburring Knife Set', zh:'亞加力及 PLA 修邊刮刀組', zone:'B2', drawer:'D1', leds:[0,7], loc:'Zone B2 · Rack R2 · Drawer D1', status:'6 / 6', returnTip:'歸還前請套好刀片保護蓋'},
+  {name:'0.4mm Hardened Brass Nozzle & Spanner Kit', zh:'0.4mm 硬化黃銅噴嘴及扳手', zone:'A1', drawer:'T2', leds:[44,51], loc:'Zone A1 · Dry Box · Tray T2', status:'有貨', returnTip:'冷卻至 50°C 以下再收納'},
+  {name:'Prusa / Bambu 1.75mm Recycled PLA Spools', zh:'1.75mm 再生 PLA 耗材捲', zone:'A1', drawer:'T2', leds:[44,51], loc:'Zone A1 · Filament Dry Box (18% RH)', status:'12 捲', returnTip:'料頭扣入捲盤防打結'},
+  {name:'Laser Cutter Focus Gauge & Honeycomb Pins', zh:'雷射對焦規及蜂巢板固定針', zone:'C1', drawer:'L1', leds:[52,59], loc:'Zone C1/C3 · Side Tray L1', status:'2 套', returnTip:'開機前檢查抽風及吹氣閥'},
+  {name:'Hakko FX-888D Soldering Iron & Lead-Free Solder', zh:'Hakko 恆溫電烙鐵及無鉛錫線', zone:'D1', drawer:'R2-D1', leds:[60,67], loc:'Zone D1 · Bench 04 · R2-D1', status:'可用', returnTip:'上錫保護烙鐵頭並關閉抽煙機'},
+  {name:'3mm Clear Cast Acrylic Offcuts (Scrap Rack)', zh:'3mm 透明亞加力餘料貨架', zone:'E1', drawer:'A12', leds:[68,79], loc:'Zone E1 · SCRAP-A01..A24', status:'14 片', returnTip:'開新板前先查餘料貨架'}
 ];
 
 const ESP_DRAWER_SEGMENTS = {
@@ -865,30 +1711,30 @@ const ESP_DRAWER_SEGMENTS = {
 };
 
 function renderTools(q = '') {
-  const list = TOOLS.filter(t => !q || `${t.name} ${t.loc} ${t.zone}`.toLowerCase().includes(q.toLowerCase()));
+  const list = TOOLS.filter(t => !q || `${t.name} ${t.zh} ${t.loc} ${t.zone}`.toLowerCase().includes(q.toLowerCase()));
   document.getElementById('toolList').innerHTML = list.map((t, i) => `
     <div class="item-row ${i===0?'active':''}" onclick="highlightZone(${i}, '${q.replace(/'/g, '')}')">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-        <strong style="font-size:.87rem">${t.name}</strong>
-        <span class="badge b-green">${t.status}</span>
+        <strong style="font-size:0.84rem">${currentLang === 'zh' ? t.zh : t.name}</strong>
+        <span style="font-size:0.74rem;font-weight:700;color:var(--emerald)">${t.status}</span>
       </div>
-      <div style="font-size:.79rem;color:#67e8f9;margin-top:3px">📍 ${t.loc} <span style="color:var(--muted)">· WS2812B LEDs [${t.leds[0]}..${t.leds[1]}]</span></div>
-      <div style="font-size:.75rem;color:var(--muted);margin-top:2px">Return rule: ${t.returnTip}</div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:2px">${t.loc} · LED [${t.leds[0]}..${t.leds[1]}]</div>
     </div>
-  `).join('') || '<div style="color:var(--muted);font-size:.85rem">No matching tool found.</div>';
+  `).join('') || `<div style="color:var(--faint);font-size:0.82rem">${currentLang === 'zh' ? '未找到相關工具' : 'No matching tool.'}</div>`;
 }
 
 function setZoneHighlight(tool) {
   ['A1','B2','C1','D1','E1'].forEach(z => {
     const g = document.querySelector(`#zone-${z} rect`);
     if (g) {
-      g.setAttribute('stroke', z === tool.zone ? '#22d3ee' : (z === 'E1' ? '#10b981' : '#334155'));
-      g.setAttribute('stroke-width', z === tool.zone ? '3.5' : '2');
+      g.setAttribute('stroke', z === tool.zone ? '#059669' : (z === 'E1' ? '#10B981' : '#D6D3CD'));
+      g.setAttribute('stroke-width', z === tool.zone ? '2.8' : '1.5');
     }
   });
-  document.getElementById('activeZoneTag').textContent = `Zone ${tool.zone} · Drawer ${tool.drawer}`;
-  document.getElementById('ledMsg').textContent =
-    `POST /beacon {"zone":"${tool.zone}","drawer":"${tool.drawer}","durationSec":10} → LEDs [${tool.leds[0]}..${tool.leds[1]}] LIT (${tool.name})`;
+  document.getElementById('activeZoneTag').textContent = `Zone ${tool.zone} · ${tool.drawer}`;
+  document.getElementById('ledMsg').textContent = currentLang === 'zh'
+    ? `ESP32 ${tool.zone} ${tool.drawer} 亮燈指引中 (LED ${tool.leds[0]}..${tool.leds[1]} · 10秒)`
+    : `POST /beacon {"zone":"${tool.zone}","drawer":"${tool.drawer}"} → LEDs [${tool.leds[0]}..${tool.leds[1]}] LIT`;
 
   const sel = document.getElementById('espTargetSelect');
   const key = `${tool.zone}|${tool.drawer}`;
@@ -899,7 +1745,7 @@ function setZoneHighlight(tool) {
 }
 
 function highlightZone(filteredIdx, q = '') {
-  const list = TOOLS.filter(t => !q || `${t.name} ${t.loc} ${t.zone}`.toLowerCase().includes(q.toLowerCase()));
+  const list = TOOLS.filter(t => !q || `${t.name} ${t.zh} ${t.loc} ${t.zone}`.toLowerCase().includes(q.toLowerCase()));
   const hit = list[filteredIdx] || TOOLS[0];
   setZoneHighlight(hit);
 }
@@ -907,7 +1753,7 @@ function highlightZone(filteredIdx, q = '') {
 function quickFind(kw) {
   document.getElementById('toolSearch').value = kw;
   renderTools(kw);
-  const hit = TOOLS.find(t => t.name.toLowerCase().includes(kw.toLowerCase()));
+  const hit = TOOLS.find(t => `${t.name} ${t.zh}`.toLowerCase().includes(kw.toLowerCase()));
   if (hit) setZoneHighlight(hit);
 }
 document.getElementById('toolSearch').addEventListener('input', (e) => renderTools(e.target.value));
@@ -916,63 +1762,63 @@ document.getElementById('toolSearch').addEventListener('input', (e) => renderToo
 const SOP_KB = [
   {
     keys: ['laser', 'acrylic', 'kerf', 'cut', 'power', 'c1', 'c3'],
-    title: 'Laser Cutter — 3mm Cast Acrylic Verified Setup (Zone C1/C3)',
-    cite: 'PolyU IC Laser SOP-LC-04 · Section 3.2 (p. 7)',
+    title: '雷射切割機 — 3mm 透明亞加力標準設定 (C1/C3)',
+    cite: 'PolyU IC SOP-LC-04 · 3.2',
     steps: [
-      'Verify exhaust blower & compressed air-assist switches are ON (green indicator lit) before loading sheet.',
-      'Check Zone E1/C3 Scrap Supermarket & 2D Multi-Part Nesting Canvas first for offcuts ≥ your CAD parts; apply 0.15 mm kerf compensation.',
-      'Use baseline IC preset: 3mm Cast Acrylic → Speed 14%, Power 85%, Freq 5000 Hz; NEVER cut PVC/vinyl or leave machine unattended.'
+      '放料前先確認抽風機及吹氣壓縮開關已亮起綠燈。',
+      '先於「2D 排料」檢查 E1 貨架餘料，並套用 0.15 mm 割縫補償。',
+      '建議參數：速度 14%、功率 85%、頻率 5000 Hz；嚴禁切割 PVC 或離開機台。'
     ]
   },
   {
     keys: ['prusa', 'bambu', 'bed', 'layer', 'stick', 'level', '3d', 'pla', 'a1'],
-    title: 'FDM 3D Printer — First-Layer Adhesion & Leveling Checklist (Zone A1)',
-    cite: 'PolyU IC Additive SOP-3DP-02 · Section 2.4 (p. 4)',
+    title: 'FDM 3D 列印機 — 首層附著與調平檢查 (A1)',
+    cite: 'PolyU IC SOP-3DP-02 · 2.4',
     steps: [
-      'Wipe PEI build plate with 70% isopropyl alcohol (IPA) while cold; avoid touching print area with bare fingers.',
-      'Confirm filament profile matches spool tag (PLA: 210°C nozzle / 60°C bed) and verify dry-box RH < 25%.',
-      'Run Auto Mesh Bed Leveling, watch the entire first skirt/brim layer, and sort failed PLA purges into Clear/White/Dark Mono-PLA bins.'
+      '平台冷卻時以 70% 異丙醇 (IPA) 擦拭 PEI 面板，避免手印沾污。',
+      '核對耗材設定（PLA：噴嘴 210°C / 熱床 60°C）及防潮箱濕度 < 25%。',
+      '啟動自動網格調平並觀察首層完成，廢料依顏色投入單色 PLA 回收桶。'
     ]
   },
   {
     keys: ['caliper', 'fastener', 'deburr', 'tool', 'm3', 'shadow', 'b2'],
-    title: 'Hand Tools, Precision Calipers & Fasteners Wall (Zone B2)',
-    cite: 'PolyU IC Tooling SOP-TL-03 · Section 1.2 (p. 3)',
+    title: '工具牆、數顯卡尺與螺絲歸位指引 (B2)',
+    cite: 'PolyU IC SOP-TL-03 · 1.2',
     steps: [
-      'Use MakerLens Bay Finder to pulse the target ESP32 WS2812B drawer LED strip (Rack R4 / Shadow-Board S2) before rummaging.',
-      'Zero Mitutoyo digital caliper jaws gently without forcing thumbwheel; engage safety cap on acrylic deburring blades immediately after use.',
-      'Wipe jaws with dry lint-free tissue, switch OFF, and seat each tool flush on its colour-coded shadow-board outline.'
+      '透過 MakerLens 亮起 ESP32 抽屜燈帶，快速定位目標零件。',
+      '使用卡尺後輕拭量爪並關機，修邊刀歸還前必須套回安全帽。',
+      '依掛板輪廓整齊放回原位。'
     ]
   },
   {
     keys: ['solder', 'fume', 'hakko', 'iron', 'temp', 'd1'],
-    title: 'Electronics Bench — Lead-Free Soldering & Fume Safety (Zone D1)',
-    cite: 'PolyU IC Electronics SOP-EL-01 · Section 1.3 (p. 2)',
+    title: '電子焊接區 — 無鉛焊錫與抽煙安全 (D1)',
+    cite: 'PolyU IC SOP-EL-01 · 1.3',
     steps: [
-      'Position activated-carbon fume extractor nozzle within 10 cm of solder joint and switch ON before tinning.',
-      'Set Hakko FX-888D station to 350°C for SAC305 lead-free solder; clean tip exclusively on brass wool.',
-      'Tin tip lightly before powering OFF and return iron fully seated inside insulated cradle.'
+      '將活性碳抽煙管置於焊點 10 cm 內並先開啟抽風。',
+      'Hakko FX-888D 設於 350°C，只可使用黃銅絲球清潔烙鐵頭。',
+      '關機前輕微上錫防氧化，確保烙鐵穩妥放回隔熱座。'
     ]
   },
   {
     keys: ['scrap', 'offcut', 'aruco', 'mat', 'nest', 'e1'],
-    title: 'Circular Scrap Supermarket — Overhead CV Intake & Nesting (Zone E1)',
-    cite: 'PolyU IC Circularity SOP-CIRC-05 · Section 2.1 (p. 5)',
+    title: '環保餘料貨架 — 視覺量度與排料流程 (E1)',
+    cite: 'PolyU IC SOP-CIRC-05 · 2.1',
     steps: [
-      'Lay clean laser remnant flat inside the ISO-A3 ArUco calibration mat borders (420×297 mm) with clear contrast against the dark mat.',
-      'Run Live Webcam Otsu CV or RPi 5 overhead scan to log true contour cm² and avoided embodied carbon (kgCO₂e) to SCRAP-A01..A24.',
-      'Before cutting any virgin 600×900 mm sheet, run the Multi-Part 2D Nesting Canvas to pack 2–6 parts onto an existing offcut.'
+      '將乾淨餘料平放於 A3 校準墊框線內並保持高對比度。',
+      '點擊「鏡頭掃描」自動量度尺寸與減碳量，入庫至 SCRAP-A01..A24。',
+      '開切 600×900 mm 原板前，先用「2D 排料」自動配對合適餘料。'
     ]
   }
 ];
 
 const ZONE_SOP_MAP = {
-  A1: { query: 'Prusa MK4 first layer not sticking bed leveling (Zone A1)', banner: '📍 Bench QR Scanned: Zone A1 — 3D Printing Bay (FDM-01..06 & Mono-PLA Dry Box T2)' },
-  B2: { query: 'Hand tools digital caliper M3 fasteners shadow board return (Zone B2)', banner: '📍 Bench QR Scanned: Zone B2 — Hand Tools & Fasteners Wall (ESP32 LED Rack R4)' },
-  C1: { query: 'Laser cutter 3mm clear acrylic kerf and power settings (Zone C1)', banner: '📍 Bench QR Scanned: Zone C1 — Laser Cutter Primary Interlock Console' },
-  C3: { query: 'Laser cutter 3mm clear acrylic kerf and power settings (Zone C3)', banner: '📍 Bench QR Scanned: Zone C3 — Laser Cutting & Circular Offcut Rack (SCRAP-A01..A24)' },
-  D1: { query: 'Soldering station fume extractor temperature (Zone D1)', banner: '📍 Bench QR Scanned: Zone D1 — Electronics, MCU & Soldering Bench 04' },
-  E1: { query: 'Circular scrap supermarket offcut aruco mat intake (Zone E1)', banner: '📍 Bench QR Scanned: Zone E1 — Circular Scrap Supermarket Intake (A3 ArUco CV Mat)' }
+  A1: { query: 'Prusa MK4 first layer not sticking bed leveling (Zone A1)', banner: '已掃碼 Zone A1 · 3D 列印區' },
+  B2: { query: 'Hand tools digital caliper M3 fasteners shadow board return (Zone B2)', banner: '已掃碼 Zone B2 · 工具與螺絲牆' },
+  C1: { query: 'Laser cutter 3mm clear acrylic kerf and power settings (Zone C1)', banner: '已掃碼 Zone C1 · 雷射切割區' },
+  C3: { query: 'Laser cutter 3mm clear acrylic kerf and power settings (Zone C3)', banner: '已掃碼 Zone C3 · 雷射切割及餘料區' },
+  D1: { query: 'Soldering station fume extractor temperature (Zone D1)', banner: '已掃碼 Zone D1 · 電子及焊接工作枱' },
+  E1: { query: 'Circular scrap supermarket offcut aruco mat intake (Zone E1)', banner: '已掃碼 Zone E1 · 環保餘料貨架' }
 };
 
 const HAZARD_RE = /burn|smoke|fire|spark|smell|bypass|interlock|override|disable safety|high voltage|shock|jammed blade|spindle noise|loud grind|melt|pvc|vinyl/i;
@@ -984,16 +1830,11 @@ function askSop() {
   if (HAZARD_RE.test(q)) {
     out.innerHTML = `
       <div class="sop-answer hazard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <strong style="color:#fecaca;font-size:1.03rem">🚨 HARD SAFETY GATE TRIGGERED — STOP IMMEDIATELY &amp; CALL IC STAFF</strong>
-          <span class="badge b-red">AI Workaround Blocked (0% Override Policy)</span>
-        </div>
-        <p style="margin-top:8px;font-size:.87rem;color:#fee2e2">
-          Your query matched a mandatory thermal, chlorine/PVC fume, electrical, or interlock hazard rule. <strong>MakerLens refuses to generate AI troubleshooting or safety bypasses.</strong>
-        </p>
-        <div class="sop-step"><div class="sop-num" style="background:#ef4444;color:#fff">1</div><div>Press the red <strong>Emergency Stop (E-Stop)</strong> button if safe to do so without opening a smoking enclosure.</div></div>
-        <div class="sop-step"><div class="sop-num" style="background:#ef4444;color:#fff">2</div><div>Alert the <strong>PolyU IC Duty Technician Counter (Room W401 / Ext. 7592)</strong> immediately.</div></div>
-        <div class="sop-step"><div class="sop-num" style="background:#ef4444;color:#fff">3</div><div>Wait for verified IC staff inspection and lock-out clearance before restarting.</div></div>
+        <strong style="color:#B91C1C;font-size:0.94rem">🚨 觸發強制安全攔截 — 立即停機並聯絡 IC 職員</strong>
+        <p style="margin-top:6px;font-size:0.8rem;color:#7F1D1D">系統偵測到冒煙、過熱、PVC 毒氣或繞過安全鎖請求，已硬性封鎖 AI 建議。</p>
+        <div class="sop-step"><div class="sop-num" style="background:#DC2626">1</div><div>在安全情況下按下紅色緊急停止鈕 (E-Stop)，切勿貿然掀開冒煙機蓋。</div></div>
+        <div class="sop-step"><div class="sop-num" style="background:#DC2626">2</div><div>立即通知 PolyU IC 當值技師櫃枱 (W401 / 內線 7592)。</div></div>
+        <div class="sop-step"><div class="sop-num" style="background:#DC2626">3</div><div>待職員完成檢查及解鎖後才可重啟設備。</div></div>
       </div>`;
     return;
   }
@@ -1002,12 +1843,13 @@ function askSop() {
   out.innerHTML = `
     <div class="sop-answer">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong style="color:#67e8f9;font-size:.98rem">✅ ${match.title}</strong>
-        <span class="badge b-green">Verified Citation: ${match.cite}</span>
+        <strong style="font-size:0.9rem">${match.title}</strong>
+        <span style="font-size:0.72rem;font-weight:700;color:var(--emerald)">${match.cite}</span>
       </div>
       ${match.steps.map((st, idx) => `<div class="sop-step"><div class="sop-num">${idx+1}</div><div>${st}</div></div>`).join('')}
     </div>`;
 }
+
 function runSopPreset(text) {
   document.getElementById('zoneDeepLinkBanner').style.display = 'none';
   document.getElementById('sopQuery').value = text;
@@ -1017,10 +1859,11 @@ function runSopPreset(text) {
 function jumpZoneCopilot(zoneCode) {
   const z = String(zoneCode || 'A1').toUpperCase();
   const meta = ZONE_SOP_MAP[z] || ZONE_SOP_MAP.A1;
-  switchActiveTab('copilot');
+  toggleStudioDrawer(true);
+  switchDrawerPane('sop');
   const banner = document.getElementById('zoneDeepLinkBanner');
   banner.style.display = 'block';
-  banner.innerHTML = `<strong>${meta.banner}</strong> <span class="badge b-cyan" style="margin-left:6px">?tab=copilot&amp;zone=${z}</span>`;
+  banner.textContent = `${meta.banner} (?tab=copilot&zone=${z})`;
   document.getElementById('sopQuery').value = meta.query;
   askSop();
 }
@@ -1030,9 +1873,9 @@ const CV_W = 630;
 const CV_H = 446;
 const A3_MM_W = 420.0;
 const A3_MM_H = 297.0;
-const PX_PER_MM = CV_W / A3_MM_W; // 1.500 px/mm
-const MM_PER_PX = A3_MM_W / CV_W; // 0.6667 mm/px
-const VIRGIN_AREA_CM2 = (600 * 900) / 100; // 5400 cm²
+const PX_PER_MM = CV_W / A3_MM_W;
+const MM_PER_PX = A3_MM_W / CV_W;
+const VIRGIN_AREA_CM2 = (600 * 900) / 100;
 
 const MATERIAL_SPECS = {
   acrylic_3mm:   { label:'3mm Clear Cast Acrylic',  thicknessCm:0.3, density:1.19, ef:3.40, sheetHkd:135 },
@@ -1047,7 +1890,6 @@ offscreenCvCanvas.height = CV_H;
 let lastCvState = null;
 let cvOtsuOffset = 0;
 
-// Live Webcam state
 let webcamStream = null;
 let webcamRafId = null;
 let webcamLastProcessMs = 0;
@@ -1074,7 +1916,7 @@ function stopLiveWebcam() {
   const vid = document.getElementById('webcamVideo');
   if (vid) vid.srcObject = null;
   const toggleBtn = document.getElementById('webcamToggleBtn');
-  if (toggleBtn) toggleBtn.textContent = '📹 Start Live Webcam CV';
+  if (toggleBtn) toggleBtn.textContent = UI_TEXT[currentLang].btnCamStart;
   const capBtn = document.getElementById('webcamCaptureBtn');
   if (capBtn) capBtn.disabled = true;
   const liveBadge = document.getElementById('webcamLiveBadge');
@@ -1085,16 +1927,12 @@ function drawVideoToOffscreen(videoEl) {
   const vw = videoEl.videoWidth || CV_W;
   const vh = videoEl.videoHeight || CV_H;
   const ctx = offscreenCvCanvas.getContext('2d');
-  ctx.fillStyle = '#131c2e';
+  ctx.fillStyle = '#1D2125';
   ctx.fillRect(0, 0, CV_W, CV_H);
-
-  // Center-crop / cover fill inside A3 mat calibration margin for natural framing
   const scale = Math.max(CV_W / vw, CV_H / vh);
   const dw = vw * scale;
   const dh = vh * scale;
-  const dx = (CV_W - dw) / 2;
-  const dy = (CV_H - dh) / 2;
-  ctx.drawImage(videoEl, dx, dy, dw, dh);
+  ctx.drawImage(videoEl, (CV_W - dw) / 2, (CV_H - dh) / 2, dw, dh);
 }
 
 function webcamFrameLoop(now) {
@@ -1103,7 +1941,7 @@ function webcamFrameLoop(now) {
   if (vid && vid.readyState >= 2 && (now - webcamLastProcessMs) >= 110) {
     webcamLastProcessMs = now;
     drawVideoToOffscreen(vid);
-    runPixelContourCV('WEBCAM · LIVE OTSU');
+    runPixelContourCV('LIVE OTSU');
   }
   webcamRafId = requestAnimationFrame(webcamFrameLoop);
 }
@@ -1111,15 +1949,15 @@ function webcamFrameLoop(now) {
 async function toggleLiveWebcam() {
   if (webcamStream) {
     stopLiveWebcam();
-    document.getElementById('photoNotice').textContent = '⏹ Live webcam stopped. Last analyzed frame preserved.';
+    document.getElementById('photoNotice').textContent = currentLang === 'zh' ? '已停止鏡頭，保留最後量度畫面' : 'Camera stopped.';
     return;
   }
-
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-    showWebcamFallback('⚠️ Live camera unavailable in this browser or non-HTTPS origin. Use Synthetic A3 Scan or Upload Offcut Photo instead.');
+    showWebcamFallback(currentLang === 'zh'
+      ? '此瀏覽器或非 HTTPS 環境無法啟用鏡頭，可直接使用示範餘料或上傳相片。'
+      : 'Camera unavailable here. Use Sample or Upload Photo instead.');
     return;
   }
-
   try {
     hideWebcamFallback();
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -1130,24 +1968,17 @@ async function toggleLiveWebcam() {
     const vid = document.getElementById('webcamVideo');
     vid.srcObject = stream;
     await vid.play();
-
-    document.getElementById('webcamToggleBtn').textContent = '⏹ Stop Camera';
+    document.getElementById('webcamToggleBtn').textContent = UI_TEXT[currentLang].btnCamStop;
     document.getElementById('webcamCaptureBtn').disabled = false;
     document.getElementById('webcamLiveBadge').style.display = 'inline-flex';
-    document.getElementById('photoNotice').textContent =
-      '📹 Live Webcam Otsu Framing active — align offcut inside A3 brackets and click "Capture Live Frame".';
     webcamLastProcessMs = 0;
     webcamRafId = requestAnimationFrame(webcamFrameLoop);
   } catch (err) {
     stopLiveWebcam();
     const name = err && err.name ? err.name : 'CameraError';
-    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-      showWebcamFallback('⚠️ Camera permission denied by browser. Grant camera access or use Synthetic A3 Scan / Photo Upload below.');
-    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-      showWebcamFallback('⚠️ No webcam detected on this device. Use Synthetic A3 Scan or Upload Real Offcut Photo below.');
-    } else {
-      showWebcamFallback(`⚠️ Unable to open live webcam (${name}). Falling back cleanly to calibrated A3 mat mode.`);
-    }
+    showWebcamFallback(currentLang === 'zh'
+      ? `鏡頭權限未開啟或無可用裝置 (${name})，已切換為 A3 校準示範模式。`
+      : `Camera unavailable (${name}). Switched to calibrated A3 mode.`);
   }
 }
 
@@ -1157,18 +1988,17 @@ function captureLiveWebcamFrame() {
   if (vid && vid.readyState >= 2) {
     drawVideoToOffscreen(vid);
     stopLiveWebcam();
-    runPixelContourCV('WEBCAM · CAPTURED');
-    document.getElementById('photoNotice').textContent =
-      `✅ Captured live frame! Otsu T=${lastCvState.otsuT} → ${pendingOffcut.w}×${pendingOffcut.h} mm (${pendingOffcut.areaCm2} cm², +${pendingOffcut.co2} kgCO₂e) ready to log.`;
+    runPixelContourCV('CAPTURED');
+    document.getElementById('photoNotice').textContent = currentLang === 'zh'
+      ? `已定格 ${pendingOffcut.w}×${pendingOffcut.h} mm (${pendingOffcut.areaCm2} cm²)`
+      : `Captured ${pendingOffcut.w}×${pendingOffcut.h} mm (${pendingOffcut.areaCm2} cm²)`;
   }
 }
 
 function onOtsuOffsetChange(val) {
   cvOtsuOffset = Number(val) || 0;
   document.getElementById('otsuOffsetVal').textContent = (cvOtsuOffset >= 0 ? '+' : '') + cvOtsuOffset;
-  if (lastCvState) {
-    runPixelContourCV(lastCvState.sourceTag);
-  }
+  if (lastCvState) runPixelContourCV(lastCvState.sourceTag);
 }
 
 function resetOtsuOffset() {
@@ -1180,29 +2010,18 @@ function computeOtsuThreshold(grayBuf) {
   const hist = new Int32Array(256);
   const total = grayBuf.length;
   for (let i = 0; i < total; i++) hist[grayBuf[i]]++;
-
   let sumAll = 0;
   for (let t = 0; t < 256; t++) sumAll += t * hist[t];
-
-  let sumB = 0;
-  let wB = 0;
-  let maxVar = -1;
-  let bestT = 120;
-
+  let sumB = 0, wB = 0, maxVar = -1, bestT = 120;
   for (let t = 0; t < 256; t++) {
     wB += hist[t];
     if (wB === 0) continue;
     const wF = total - wB;
     if (wF === 0) break;
     sumB += t * hist[t];
-    const mB = sumB / wB;
-    const mF = (sumAll - sumB) / wF;
-    const diff = mB - mF;
+    const diff = (sumB / wB) - ((sumAll - sumB) / wF);
     const betweenVar = wB * wF * diff * diff;
-    if (betweenVar > maxVar) {
-      maxVar = betweenVar;
-      bestT = t;
-    }
+    if (betweenVar > maxVar) { maxVar = betweenVar; bestT = t; }
   }
   return bestT;
 }
@@ -1226,11 +2045,9 @@ function cleanBinaryMask3x3(mask, w, h, margin) {
 function runPixelContourCV(sourceTag) {
   const t0 = performance.now();
   const ctxOff = offscreenCvCanvas.getContext('2d', { willReadFrequently: true });
-  const imgData = ctxOff.getImageData(0, 0, CV_W, CV_H);
-  const rgba = imgData.data;
+  const rgba = ctxOff.getImageData(0, 0, CV_W, CV_H).data;
   const nPx = CV_W * CV_H;
   const gray = new Uint8Array(nPx);
-
   for (let i = 0, p = 0; i < nPx; i++, p += 4) {
     gray[i] = (77 * rgba[p] + 150 * rgba[p + 1] + 29 * rgba[p + 2]) >> 8;
   }
@@ -1278,24 +2095,18 @@ function runPixelContourCV(sourceTag) {
   const mask = cleanBinaryMask3x3(rawMask, CV_W, CV_H, margin);
   const labels = new Int32Array(nPx);
   const queue = new Int32Array(nPx);
-  let currentLabel = 0;
-  let bestLabel = 0;
-  let bestAreaPx = 0;
+  let currentLabel = 0, bestLabel = 0, bestAreaPx = 0;
   let bestBox = { minX: 140, minY: 100, maxX: 500, maxY: 360 };
 
   for (let y = margin; y < CV_H - margin; y++) {
     for (let x = margin; x < CV_W - margin; x++) {
       const startIdx = y * CV_W + x;
       if (!mask[startIdx] || labels[startIdx] !== 0) continue;
-
       currentLabel++;
       let qHead = 0, qTail = 0;
       queue[qTail++] = startIdx;
       labels[startIdx] = currentLabel;
-
-      let areaPx = 0;
-      let minX = CV_W, maxX = 0, minY = CV_H, maxY = 0;
-
+      let areaPx = 0, minX = CV_W, maxX = 0, minY = CV_H, maxY = 0;
       while (qHead < qTail) {
         const cur = queue[qHead++];
         areaPx++;
@@ -1305,14 +2116,12 @@ function runPixelContourCV(sourceTag) {
         if (cx > maxX) maxX = cx;
         if (cy < minY) minY = cy;
         if (cy > maxY) maxY = cy;
-
         const n1 = cur - 1, n2 = cur + 1, n3 = cur - CV_W, n4 = cur + CV_W;
         if (cx > margin && mask[n1] && labels[n1] === 0) { labels[n1] = currentLabel; queue[qTail++] = n1; }
         if (cx < CV_W - margin - 1 && mask[n2] && labels[n2] === 0) { labels[n2] = currentLabel; queue[qTail++] = n2; }
         if (cy > margin && mask[n3] && labels[n3] === 0) { labels[n3] = currentLabel; queue[qTail++] = n3; }
         if (cy < CV_H - margin - 1 && mask[n4] && labels[n4] === 0) { labels[n4] = currentLabel; queue[qTail++] = n4; }
       }
-
       if (areaPx > bestAreaPx && areaPx < roiArea * 0.92) {
         bestAreaPx = areaPx;
         bestLabel = currentLabel;
@@ -1342,17 +2151,7 @@ function runPixelContourCV(sourceTag) {
   }
 
   const elapsedMs = (performance.now() - t0).toFixed(1);
-  lastCvState = {
-    otsuT,
-    bestLabel,
-    labels,
-    contourPixels,
-    bestAreaPx,
-    box: bestBox,
-    elapsedMs,
-    sourceTag
-  };
-
+  lastCvState = { otsuT, bestLabel, labels, contourPixels, bestAreaPx, box: bestBox, elapsedMs, sourceTag };
   recomputeCurrentMaterial();
 }
 
@@ -1363,12 +2162,10 @@ function recomputeCurrentMaterial() {
   const matKey = document.getElementById('cvMaterialSelect').value;
   const spec = MATERIAL_SPECS[matKey] || MATERIAL_SPECS.acrylic_3mm;
   const { minX, minY, maxX, maxY } = lastCvState.box;
-
   const rawWMm = Math.max(20, Math.round((maxX - minX + 1) * MM_PER_PX));
   const rawHMm = Math.max(20, Math.round((maxY - minY + 1) * MM_PER_PX));
   const longMm = Math.max(rawWMm, rawHMm);
   const shortMm = Math.min(rawWMm, rawHMm);
-
   const areaCm2 = Number(((lastCvState.bestAreaPx * MM_PER_PX * MM_PER_PX) / 100).toFixed(1));
   const bboxCm2 = Math.max(1, (rawWMm * rawHMm) / 100);
   const fillPct = Math.min(100, Math.round((areaCm2 / bboxCm2) * 100));
@@ -1376,37 +2173,23 @@ function recomputeCurrentMaterial() {
   const co2Kg = Number((massKg * spec.ef).toFixed(2));
   const proRataHkd = Number(Math.min(spec.sheetHkd, (areaCm2 / VIRGIN_AREA_CM2) * spec.sheetHkd).toFixed(1));
 
-  pendingOffcut = {
-    mat: spec.label,
-    w: longMm,
-    h: shortMm,
-    rawWMm,
-    rawHMm,
-    areaCm2,
-    fillPct,
-    kg: massKg,
-    co2: co2Kg,
-    hkdSaved: proRataHkd,
-    sheetHkd: spec.sheetHkd
-  };
+  pendingOffcut = { mat: spec.label, w: longMm, h: shortMm, rawWMm, rawHMm, areaCm2, fillPct, kg: massKg, co2: co2Kg, hkdSaved: proRataHkd, sheetHkd: spec.sheetHkd };
 
-  const offTag = cvOtsuOffset !== 0 ? ` (${cvOtsuOffset > 0 ? '+' : ''}${cvOtsuOffset})` : '';
-  document.getElementById('cvStatOtsu').textContent = `${PX_PER_MM.toFixed(2)} px/mm · T=${lastCvState.otsuT}${offTag} (${lastCvState.elapsedMs}ms)`;
-  document.getElementById('cvStatArea').textContent = `${longMm}×${shortMm} mm · ${areaCm2} cm² (${fillPct}%)`;
+  document.getElementById('cvStatOtsu').textContent = `1.50 px/mm · T=${lastCvState.otsuT} (${lastCvState.elapsedMs}ms)`;
+  document.getElementById('cvStatArea').textContent = `${longMm}×${shortMm} mm · ${areaCm2} cm²`;
   document.getElementById('cvStatCarbon').textContent = `${massKg} kg · ${co2Kg} kgCO₂e`;
-
   rerenderLastCvOverlay();
 }
 
 function drawFiducialMarker(ctx, x, y, id) {
   ctx.save();
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(x, y, 18, 18);
-  ctx.fillStyle = '#090e1a';
-  ctx.fillRect(x + 2, y + 2, 14, 14);
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(x + 5, y + 5, (id % 2 === 0) ? 8 : 5, 5);
-  ctx.fillRect(x + 5, y + 10, 4, 3);
+  ctx.fillStyle = '#F6F5F1';
+  ctx.fillRect(x, y, 16, 16);
+  ctx.fillStyle = '#181A1D';
+  ctx.fillRect(x + 2, y + 2, 12, 12);
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(x + 4, y + 4, (id % 2 === 0) ? 7 : 4, 4);
+  ctx.fillRect(x + 4, y + 9, 4, 3);
   ctx.restore();
 }
 
@@ -1428,63 +2211,66 @@ function rerenderLastCvOverlay() {
     if (showBinary) {
       for (let i = 0, p = 0; i < lbls.length; i++, p += 4) {
         if (lbls[i] === target) {
-          d[p] = 16; d[p + 1] = 225; d[p + 2] = 155; d[p + 3] = 255;
+          d[p] = 16; d[p + 1] = 185; d[p + 2] = 129; d[p + 3] = 255;
         } else {
-          d[p] = (d[p] * 0.22) | 0; d[p + 1] = (d[p + 1] * 0.25) | 0; d[p + 2] = (d[p + 2] * 0.32) | 0;
+          d[p] = (d[p] * 0.25) | 0; d[p + 1] = (d[p + 1] * 0.25) | 0; d[p + 2] = (d[p + 2] * 0.25) | 0;
         }
       }
     } else {
       for (let i = 0, p = 0; i < lbls.length; i++, p += 4) {
         if (lbls[i] === target) {
-          d[p]     = (d[p] * 0.78 + 16 * 0.22) | 0;
-          d[p + 1] = (d[p + 1] * 0.78 + 195 * 0.22) | 0;
-          d[p + 2] = (d[p + 2] * 0.78 + 135 * 0.22) | 0;
+          d[p]     = (d[p] * 0.84 + 5 * 0.16) | 0;
+          d[p + 1] = (d[p + 1] * 0.84 + 150 * 0.16) | 0;
+          d[p + 2] = (d[p + 2] * 0.84 + 105 * 0.16) | 0;
         }
       }
     }
     const cp = lastCvState.contourPixels;
     for (let k = 0; k < cp.length; k++) {
       const p = cp[k] * 4;
-      d[p] = 52; d[p + 1] = 245; d[p + 2] = 175; d[p + 3] = 255;
+      d[p] = 52; d[p + 1] = 211; d[p + 2] = 153; d[p + 3] = 255;
     }
     ctx.putImageData(frame, 0, 0);
   }
 
-  drawFiducialMarker(ctx, 4, 4, 0);
-  drawFiducialMarker(ctx, CV_W - 22, 4, 1);
+  drawFiducialMarker(ctx, 6, 6, 0);
+  drawFiducialMarker(ctx, CV_W - 22, 6, 1);
   drawFiducialMarker(ctx, CV_W - 22, CV_H - 22, 2);
-  drawFiducialMarker(ctx, 4, CV_H - 22, 3);
+  drawFiducialMarker(ctx, 6, CV_H - 22, 3);
 
-  // Subtle live framing guide rectangle when webcam is streaming
-  if (webcamStream) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(248, 113, 113, 0.7)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([8, 6]);
-    ctx.strokeRect(24, 28, CV_W - 48, CV_H - 52);
-    ctx.restore();
+  // Precision optical bed ruler ticks (mm) along top & left rails
+  ctx.save();
+  ctx.fillStyle = 'rgba(246, 245, 241, 0.42)';
+  ctx.strokeStyle = 'rgba(246, 245, 241, 0.22)';
+  ctx.font = '600 9px ui-monospace, Menlo, monospace';
+  ctx.textAlign = 'center';
+  for (let mm = 50; mm <= 350; mm += 50) {
+    const tx = Math.round(mm * PX_PER_MM);
+    ctx.beginPath(); ctx.moveTo(tx, 0); ctx.lineTo(tx, 6); ctx.stroke();
+    ctx.fillText(`${mm}`, tx, 15);
   }
-
-  ctx.fillStyle = 'rgba(11,17,32,0.82)';
-  ctx.fillRect(28, 5, 410, 20);
-  ctx.fillStyle = webcamStream ? '#fca5a5' : '#94a3b8';
-  ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(`A3 MAT (420×297mm · 1.50px/mm) · ${lastCvState.sourceTag}`, 34, 18);
+  ctx.textAlign = 'left';
+  for (let mm = 50; mm <= 250; mm += 50) {
+    const ty = Math.round(mm * PX_PER_MM);
+    ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(6, ty); ctx.stroke();
+    ctx.fillText(`${mm}`, 8, ty + 3);
+  }
+  ctx.restore();
 
   const { minX, minY, maxX, maxY } = lastCvState.box;
   const bw = maxX - minX;
   const bh = maxY - minY;
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([6, 4]);
+  ctx.strokeStyle = 'rgba(246, 245, 241, 0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([5, 4]);
   ctx.strokeRect(minX, minY, bw, bh);
   ctx.setLineDash([]);
 
   const cLen = 16;
-  ctx.strokeStyle = '#34d399';
-  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = '#10B981';
+  ctx.lineWidth = 3;
   [
     [minX, minY, 1, 1],
     [maxX, minY, -1, 1],
@@ -1498,45 +2284,29 @@ function rerenderLastCvOverlay() {
     ctx.stroke();
   });
 
-  ctx.font = '700 10px ui-monospace, Menlo, monospace';
-  const tlText = `(${Math.round(minX * MM_PER_PX)}, ${Math.round(minY * MM_PER_PX)} mm)`;
-  const brText = `(${Math.round(maxX * MM_PER_PX)}, ${Math.round(maxY * MM_PER_PX)} mm)`;
-  ctx.fillStyle = 'rgba(9,14,26,0.84)';
-  ctx.fillRect(minX, Math.max(26, minY - 18), ctx.measureText(tlText).width + 10, 15);
-  ctx.fillStyle = '#67e8f9';
-  ctx.fillText(tlText, minX + 5, Math.max(37, minY - 7));
-
-  const brW = ctx.measureText(brText).width + 10;
-  ctx.fillStyle = 'rgba(9,14,26,0.84)';
-  ctx.fillRect(Math.min(CV_W - brW - 4, maxX - brW + 4), Math.min(CV_H - 22, maxY + 5), brW, 15);
-  ctx.fillStyle = '#67e8f9';
-  ctx.fillText(brText, Math.min(CV_W - brW + 1, maxX - brW + 9), Math.min(CV_H - 11, maxY + 16));
-
-  const dimLine = `${pendingOffcut.w} × ${pendingOffcut.h} mm  (${pendingOffcut.areaCm2} cm²)`;
-  const subLine = `${pendingOffcut.kg} kg · Avoids ${pendingOffcut.co2} kgCO₂e`;
-  ctx.font = '800 14px -apple-system, BlinkMacSystemFont, sans-serif';
-  const pillW = Math.max(ctx.measureText(dimLine).width, 205) + 22;
+  // Clean architectural frosted readout pill at center of detected offcut
+  const dimLine = `${pendingOffcut.w} × ${pendingOffcut.h} mm`;
+  const subLine = `${pendingOffcut.areaCm2} cm² · -${pendingOffcut.co2} kg CO₂e`;
+  ctx.font = '700 14px -apple-system, BlinkMacSystemFont, sans-serif';
+  const pillW = Math.max(ctx.measureText(dimLine).width, 165) + 26;
   const pillX = minX + bw / 2 - pillW / 2;
-  const pillY = minY + bh / 2 - 23;
+  const pillY = minY + bh / 2 - 24;
 
-  ctx.fillStyle = 'rgba(9, 14, 26, 0.86)';
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 1.5;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
   ctx.beginPath();
   if (typeof ctx.roundRect === 'function') {
-    ctx.roundRect(pillX, pillY, pillW, 46, 8);
+    ctx.roundRect(pillX, pillY, pillW, 48, 12);
   } else {
-    ctx.rect(pillX, pillY, pillW, 46);
+    ctx.rect(pillX, pillY, pillW, 48);
   }
   ctx.fill();
-  ctx.stroke();
 
-  ctx.fillStyle = '#ecfdf5';
+  ctx.fillStyle = '#111315';
   ctx.textAlign = 'center';
-  ctx.fillText(dimLine, minX + bw / 2, pillY + 19);
-  ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillStyle = '#6ee7b7';
-  ctx.fillText(subLine, minX + bw / 2, pillY + 36);
+  ctx.fillText(dimLine, minX + bw / 2, pillY + 21);
+  ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillStyle = '#059669';
+  ctx.fillText(subLine, minX + bw / 2, pillY + 38);
   ctx.restore();
 }
 
@@ -1545,9 +2315,10 @@ function runSyntheticOffcutCV(matKey, wMm, hMm, isLShape) {
   document.getElementById('cvMaterialSelect').value = matKey;
   const ctx = offscreenCvCanvas.getContext('2d');
 
-  ctx.fillStyle = '#131c2e';
+  // Matte precision laser-cutter bed substrate
+  ctx.fillStyle = '#1D2125';
   ctx.fillRect(0, 0, CV_W, CV_H);
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+  ctx.strokeStyle = 'rgba(246, 245, 241, 0.07)';
   ctx.lineWidth = 1;
   for (let x = 0; x < CV_W; x += 22.5) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CV_H); ctx.stroke(); }
   for (let y = 0; y < CV_H; y += 22.5) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CV_W, y); ctx.stroke(); }
@@ -1555,18 +2326,18 @@ function runSyntheticOffcutCV(matKey, wMm, hMm, isLShape) {
   const pxW = Math.round(wMm * PX_PER_MM);
   const pxH = Math.round(hMm * PX_PER_MM);
   const x0 = Math.round((CV_W - pxW) / 2);
-  const y0 = Math.round((CV_H - pxH) / 2) + 6;
+  const y0 = Math.round((CV_H - pxH) / 2);
 
   const grad = ctx.createLinearGradient(x0, y0, x0 + pxW, y0 + pxH);
   if (matKey === 'birch_ply_5mm') {
-    grad.addColorStop(0, '#d6b384');
-    grad.addColorStop(1, '#b9905c');
+    grad.addColorStop(0, '#DFC49B');
+    grad.addColorStop(1, '#C9A472');
   } else if (matKey === 'acrylic_5mm') {
-    grad.addColorStop(0, '#94a3b8');
-    grad.addColorStop(1, '#cbd5e1');
+    grad.addColorStop(0, '#CBD5E1');
+    grad.addColorStop(1, '#E2E8F0');
   } else {
-    grad.addColorStop(0, '#bae6fd');
-    grad.addColorStop(1, '#e0f2fe');
+    grad.addColorStop(0, '#E6F4F1');
+    grad.addColorStop(1, '#F1F8F6');
   }
 
   ctx.fillStyle = grad;
@@ -1584,9 +2355,8 @@ function runSyntheticOffcutCV(matKey, wMm, hMm, isLShape) {
     ctx.fillRect(x0, y0, pxW, pxH);
   }
 
-  document.getElementById('photoNotice').textContent =
-    `✅ Pixel-CV segmented ${isLShape ? 'irregular L-cut contour' : 'calibrated A3 frame'} locally in browser`;
-  runPixelContourCV(isLShape ? 'CAM-E1 · L-CUT REMNANT' : 'CAM-E1 · SYNTHETIC A3');
+  document.getElementById('photoNotice').textContent = '';
+  runPixelContourCV(isLShape ? 'L-CUT' : 'A3 MAT');
 }
 
 function analyzeRealPhoto(file) {
@@ -1608,23 +2378,20 @@ function analyzeRealPhoto(file) {
       bSum += pData[top + 2] + pData[bot + 2];
       cnt += 2;
     }
-    const bgR = Math.round(rSum / cnt), bgG = Math.round(gSum / cnt), bgB = Math.round(bSum / cnt);
-
     const ctx = offscreenCvCanvas.getContext('2d');
-    ctx.fillStyle = `rgb(${bgR},${bgG},${bgB})`;
+    ctx.fillStyle = `rgb(${Math.round(rSum / cnt)},${Math.round(gSum / cnt)},${Math.round(bSum / cnt)})`;
     ctx.fillRect(0, 0, CV_W, CV_H);
 
     const pad = 22;
     const scale = Math.min((CV_W - pad * 2) / Math.max(1, img.width), (CV_H - pad * 2) / Math.max(1, img.height));
     const dw = Math.round(img.width * scale);
     const dh = Math.round(img.height * scale);
-    const dx = Math.round((CV_W - dw) / 2);
-    const dy = Math.round((CV_H - dh) / 2);
-    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.drawImage(img, Math.round((CV_W - dw) / 2), Math.round((CV_H - dh) / 2), dw, dh);
 
-    runPixelContourCV(`PHOTO: ${file.name.slice(0, 22)}`);
-    document.getElementById('photoNotice').textContent =
-      `✅ Otsu T=${lastCvState.otsuT} contour extracted from "${file.name}" (${img.width}×${img.height}px) → ${pendingOffcut.w}×${pendingOffcut.h} mm (${pendingOffcut.areaCm2} cm², ${pendingOffcut.kg} kg, +${pendingOffcut.co2} kgCO₂e)!`;
+    runPixelContourCV('PHOTO');
+    document.getElementById('photoNotice').textContent = currentLang === 'zh'
+      ? `已解析相片「${file.name.slice(0, 18)}」→ ${pendingOffcut.w}×${pendingOffcut.h} mm`
+      : `Analyzed "${file.name.slice(0, 18)}" → ${pendingOffcut.w}×${pendingOffcut.h} mm`;
     URL.revokeObjectURL(url);
   };
   img.src = url;
@@ -1646,24 +2413,26 @@ let totalCount = 128, totalKg = 19.4, totalCo2 = 53.8, totalHkdSaved = 4550;
 
 const MULTI_NEST_PRESETS = {
   robotics: [
-    { name: 'Chassis Base',  wMm: 160, hMm: 110, qty: 1 },
-    { name: 'Motor Bracket', wMm: 85,  hMm: 55,  qty: 2 },
-    { name: 'Sensor Plate',  wMm: 75,  hMm: 50,  qty: 1 },
-    { name: 'Cable Clamp',   wMm: 60,  hMm: 35,  qty: 2 }
+    { name: '底盤 Base',     wMm: 160, hMm: 110, qty: 1 },
+    { name: '馬達架 Bracket', wMm: 85,  hMm: 55,  qty: 2 },
+    { name: '感應板 Plate',   wMm: 75,  hMm: 50,  qty: 1 },
+    { name: '線夾 Clamp',     wMm: 60,  hMm: 35,  qty: 2 }
   ],
   arch: [
-    { name: 'Facade Wall', wMm: 150, hMm: 95, qty: 1 },
-    { name: 'Floor Slab',  wMm: 130, hMm: 90, qty: 1 },
-    { name: 'Roof Deck',   wMm: 115, hMm: 75, qty: 1 },
-    { name: 'Stair Core',  wMm: 70,  hMm: 55, qty: 2 },
-    { name: 'Mullion Bar', wMm: 95,  hMm: 28, qty: 2 }
+    { name: '外牆 Facade', wMm: 150, hMm: 95, qty: 1 },
+    { name: '樓板 Slab',   wMm: 130, hMm: 90, qty: 1 },
+    { name: '天台 Roof',   wMm: 115, hMm: 75, qty: 1 },
+    { name: '梯間 Core',   wMm: 70,  hMm: 55, qty: 2 },
+    { name: '立柱 Bar',    wMm: 95,  hMm: 28, qty: 2 }
   ],
   rot90: [
-    { name: 'Long Beam',       wMm: 215, hMm: 65,  qty: 1 },
-    { name: 'Vertical Gusset', wMm: 70,  hMm: 170, qty: 2 },
-    { name: 'Servo Mount',     wMm: 80,  hMm: 55,  qty: 2 }
+    { name: '長樑 Beam',     wMm: 215, hMm: 65,  qty: 1 },
+    { name: '直撐板 Gusset', wMm: 70,  hMm: 170, qty: 2 },
+    { name: '舵機架 Mount',  wMm: 80,  hMm: 55,  qty: 2 }
   ]
 };
+
+const DAYLIGHT_PALETTE = ['#059669', '#D97706', '#0F766E', '#C2410C', '#4338CA', '#BE123C'];
 
 let multiNestParts = MULTI_NEST_PRESETS.robotics.map(p => ({ ...p }));
 let lastMultiNestResult = null;
@@ -1681,14 +2450,12 @@ function evaluateCadFit(item, reqL, reqW, kerfMm, matFilter) {
   }
   if (matFilter !== 'ALL' && item.mat !== matFilter) return { fits: false };
   if (reqL <= 0 || reqW <= 0) return { fits: false, neutral: true };
-  const needL = reqL + kerfMm;
-  const needW = reqW + kerfMm;
+  const needL = reqL + kerfMm, needW = reqW + kerfMm;
   const fitsNormal = (needL <= item.w && needW <= item.h);
   const fitsRotated = (needW <= item.w && needL <= item.h);
   if (!fitsNormal && !fitsRotated) return { fits: false };
-  const partArea = reqL * reqW;
   const offcutArea = Math.max(1, item.w * item.h);
-  const utilPct = Math.min(99.9, Number(((partArea / offcutArea) * 100).toFixed(1)));
+  const utilPct = Math.min(99.9, Number((((reqL * reqW) / offcutArea) * 100).toFixed(1)));
   const proRataHkd = Math.max(8, Math.round(((offcutArea / 100) / VIRGIN_AREA_CM2) * item.sheetHkd));
   return { fits: true, rotated: !fitsNormal && fitsRotated, utilPct, proRataHkd, sheetHkd: item.sheetHkd };
 }
@@ -1697,26 +2464,18 @@ function syncMultiNestOffcutSelect() {
   const sel = document.getElementById('multiNestOffcutSelect');
   if (!sel) return;
   const prev = sel.value || 'AUTO';
-  sel.innerHTML = `<option value="AUTO">⭐ Auto-Pick Tightest Offcut (SCRAP-A01..A24)</option>` +
-    scrapItems.map((s) => `<option value="${s.slot}">${s.slot} · ${s.w}×${s.h} mm · ${s.mat} (HK$${s.sheetHkd})</option>`).join('');
-  if (prev === 'AUTO' || scrapItems.some(s => s.slot === prev)) {
-    sel.value = prev;
-  } else {
-    sel.value = 'AUTO';
-  }
+  const autoLbl = currentLang === 'zh' ? '自動挑選最合適餘料 (SCRAP-A01..A24)' : 'Auto-Pick Tightest Offcut';
+  sel.innerHTML = `<option value="AUTO">${autoLbl}</option>` +
+    scrapItems.map((s) => `<option value="${s.slot}">${s.slot} · ${s.w}×${s.h} mm · ${s.mat}</option>`).join('');
+  sel.value = (prev === 'AUTO' || scrapItems.some(s => s.slot === prev)) ? prev : 'AUTO';
 }
 
 function logScannedOffcut() {
   const nextNum = Math.min(24, scrapItems.length + 3);
   const slot = 'SCRAP-A' + String(nextNum).padStart(2, '0');
   scrapItems.unshift({
-    slot,
-    mat: pendingOffcut.mat,
-    w: pendingOffcut.w,
-    h: pendingOffcut.h,
-    kg: pendingOffcut.kg,
-    co2: pendingOffcut.co2,
-    sheetHkd: pendingOffcut.sheetHkd
+    slot, mat: pendingOffcut.mat, w: pendingOffcut.w, h: pendingOffcut.h,
+    kg: pendingOffcut.kg, co2: pendingOffcut.co2, sheetHkd: pendingOffcut.sheetHkd
   });
   totalCount += 1;
   totalKg = Number((totalKg + pendingOffcut.kg).toFixed(2));
@@ -1725,6 +2484,9 @@ function logScannedOffcut() {
   renderScrap();
   syncMultiNestOffcutSelect();
   renderMultiNest();
+  document.getElementById('photoNotice').textContent = currentLang === 'zh'
+    ? `已入庫 ${slot} (${pendingOffcut.w}×${pendingOffcut.h} mm)`
+    : `Logged ${slot} (${pendingOffcut.w}×${pendingOffcut.h} mm)`;
 }
 
 function claimOffcut(idx) {
@@ -1739,7 +2501,7 @@ function claimOffcut(idx) {
 }
 
 function renderScrap() {
-  document.getElementById('scrapCount').textContent = `${totalCount} pcs`;
+  document.getElementById('scrapCount').textContent = currentLang === 'zh' ? `${totalCount} 件` : `${totalCount} pcs`;
   document.getElementById('scrapKg').textContent = `${totalKg} kg`;
   document.getElementById('scrapCo2').textContent = `${totalCo2} kgCO₂e`;
   document.getElementById('scrapHkdSaved').textContent = `HK$${totalHkdSaved.toLocaleString()}`;
@@ -1751,50 +2513,37 @@ function renderScrap() {
   const filterActive = reqL > 0 && reqW > 0;
 
   const evals = scrapItems.map((s) => evaluateCadFit(s, reqL, reqW, kerfMm, matFilter));
-  let bestIdx = -1;
-  let bestUtil = -1;
-  evals.forEach((ev, i) => {
-    if (ev.fits && ev.utilPct > bestUtil) {
-      bestUtil = ev.utilPct;
-      bestIdx = i;
-    }
-  });
+  let bestIdx = -1, bestUtil = -1;
+  evals.forEach((ev, i) => { if (ev.fits && ev.utilPct > bestUtil) { bestUtil = ev.utilPct; bestIdx = i; } });
 
   const matchCount = evals.filter(e => e.fits).length;
   const summaryEl = document.getElementById('nestingSummary');
   if (!filterActive) {
-    summaryEl.innerHTML = `💡 Enter your CAD part's <strong>L × W (mm)</strong> above to auto-highlight matching Zone E1 offcuts and calculate nesting utilization %.`;
+    summaryEl.textContent = currentLang === 'zh' ? '輸入長闊 (mm) 即可即時篩選合適餘料。' : 'Enter L × W (mm) to match offcuts.';
   } else if (matchCount > 0 && bestIdx >= 0) {
     const best = scrapItems[bestIdx];
     const bestEv = evals[bestIdx];
-    summaryEl.innerHTML =
-      `✅ <strong>${matchCount} offcut${matchCount > 1 ? 's' : ''} fit your ${reqL}×${reqW} mm CAD part!</strong> ` +
-      `Tightest nest: <strong style="color:#67e8f9">${best.slot}</strong> (${best.w}×${best.h} mm · <strong>${bestEv.utilPct}% utilization</strong>${bestEv.rotated ? ', rotated 90°' : ''}) — ` +
-      `spares cutting a fresh <strong>HK$${best.sheetHkd}</strong> 600×900 mm virgin sheet (<strong>HK$${bestEv.proRataHkd}</strong> stock value)!`;
+    summaryEl.textContent = currentLang === 'zh'
+      ? `找到 ${matchCount} 件合適餘料，最佳配對：${best.slot} (${best.w}×${best.h}mm · 利用率 ${bestEv.utilPct}%)，省下 HK$${best.sheetHkd} 原板。`
+      : `${matchCount} offcuts fit! Best: ${best.slot} (${bestEv.utilPct}% util) — spares HK$${best.sheetHkd} virgin sheet.`;
   } else {
-    summaryEl.innerHTML =
-      `⚠️ No current Zone E1 offcut fits <strong>${reqL}×${reqW} mm</strong>${kerfMm ? ' (+3mm kerf)' : ''} in <em>${matFilter}</em>. Approved to draw a 600×900 mm virgin sheet — please scan your leftover remnant after cutting!`;
+    summaryEl.textContent = currentLang === 'zh' ? '暫無合適餘料，可使用新板並於切割後掃描入庫。' : 'No matching offcut — use a new sheet and scan leftover.';
   }
 
   document.getElementById('scrapTable').innerHTML = scrapItems.map((s, i) => {
     const ev = evals[i];
     const isBest = (i === bestIdx);
     const rowCls = !filterActive ? '' : (isBest ? 'nest-best' : (ev.fits ? 'nest-hit' : 'nest-dim'));
-    let fitCell = `<span style="color:#34d399">+${s.co2} kgCO₂e</span>`;
-    if (filterActive) {
-      fitCell = ev.fits
-        ? `<span class="badge ${isBest ? 'b-cyan' : 'b-green'}">${isBest ? '⭐ BEST ' : '✓ FIT '}${ev.utilPct}%</span> <div style="font-size:.72rem;color:#fcd34d;margin-top:2px">Spares HK$${s.sheetHkd} virgin sheet</div>`
-        : `<span style="color:var(--muted);font-size:.74rem">Too small / diff mat</span>`;
-    }
-    return `
-      <tr class="${rowCls}">
-        <td><strong style="color:#67e8f9">${s.slot}</strong></td>
-        <td>${s.mat}</td>
-        <td style="font-family:ui-monospace,monospace">${s.w}×${s.h} mm</td>
-        <td>${fitCell}</td>
-        <td><button class="btn-ghost" onclick="claimOffcut(${i})">Claim Free</button></td>
-      </tr>
-    `;
+    const fitCell = !filterActive
+      ? `+${s.co2} kgCO₂e`
+      : (ev.fits ? `${isBest ? '★ ' : '✓ '}${ev.utilPct}%` : '—');
+    return `<tr class="${rowCls}">
+      <td><strong>${s.slot}</strong></td>
+      <td>${s.mat}</td>
+      <td>${s.w}×${s.h} mm</td>
+      <td>${fitCell}</td>
+      <td><button class="chip-btn" onclick="claimOffcut(${i})">${currentLang === 'zh' ? '取用' : 'Claim'}</button></td>
+    </tr>`;
   }).join('');
 }
 
@@ -1807,16 +2556,16 @@ function loadMultiNestPreset(presetKey) {
 
 function addMultiNestPart() {
   if (multiNestParts.length >= 6) {
-    document.getElementById('mnQueueHint').textContent = '⚠️ Queue limit reached (max 6 part types per offcut layout). Remove one to add another.';
+    document.getElementById('mnQueueHint').textContent = currentLang === 'zh' ? '已達 6 種零件上限' : 'Max 6 part types reached.';
     return;
   }
-  const name = (document.getElementById('mnPartName').value || '').trim() || `CAD Part ${multiNestParts.length + 1}`;
+  const name = (document.getElementById('mnPartName').value || '').trim() || `Part ${multiNestParts.length + 1}`;
   const wMm = Math.max(15, Math.min(380, Number(document.getElementById('mnPartW').value) || 80));
   const hMm = Math.max(15, Math.min(250, Number(document.getElementById('mnPartH').value) || 50));
   const qty = Math.max(1, Math.min(6, Math.floor(Number(document.getElementById('mnPartQty').value) || 1)));
   multiNestParts.push({ name, wMm, hMm, qty });
-  document.getElementById('mnPartName').value = `Bracket ${multiNestParts.length + 1}`;
-  document.getElementById('mnQueueHint').textContent = `✅ Added "${name}" (${wMm}×${hMm} mm ×${qty}) and re-packed sheet layout.`;
+  document.getElementById('mnPartName').value = `零件 ${multiNestParts.length + 1}`;
+  document.getElementById('mnQueueHint').textContent = '';
   renderMultiNest();
 }
 
@@ -1837,39 +2586,36 @@ function drawMultiNestCanvas(result) {
   const canvas = document.getElementById('multiNestCanvas');
   if (!canvas || !result) return;
   const ctx = canvas.getContext('2d');
-  const cw = canvas.width;
-  const ch = canvas.height;
+  const cw = canvas.width, ch = canvas.height;
   const { offcut, placements, freeRects, kerfMm } = result;
 
+  // Warm Daylight Architectural Drafting Board
   ctx.clearRect(0, 0, cw, ch);
-  ctx.fillStyle = '#090e1a';
+  ctx.fillStyle = '#FAF9F5';
   ctx.fillRect(0, 0, cw, ch);
 
-  const padL = 56;
-  const padT = 54;
-  const padR = 26;
-  const padB = 30;
-  const availW = cw - padL - padR;
-  const availH = ch - padT - padB;
+  const padL = 52, padT = 50, padR = 24, padB = 26;
+  const availW = cw - padL - padR, availH = ch - padT - padB;
   const scale = Math.min(availW / offcut.w, availH / offcut.h);
-  const drawW = offcut.w * scale;
-  const drawH = offcut.h * scale;
+  const drawW = offcut.w * scale, drawH = offcut.h * scale;
   const ox = padL + Math.round((availW - drawW) / 2);
   const oy = padT + Math.round((availH - drawH) / 2);
 
-  // Header strip inside canvas
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillText(`${offcut.slot} · ${offcut.mat} (${offcut.w} × ${offcut.h} mm) · Kerf ${kerfMm}mm`, 18, 22);
-  ctx.fillStyle = '#34d399';
+  // Header strip
+  ctx.fillStyle = '#111315';
+  ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText(`${offcut.slot} · ${offcut.w} × ${offcut.h} mm · Kerf ${kerfMm}mm`, 18, 22);
+  ctx.fillStyle = '#059669';
   ctx.font = '700 11.5px ui-monospace, Menlo, monospace';
-  ctx.fillText(`Util: ${result.utilizationPct}% · Spared: ${result.wasteSavedCm2} cm² · Saved: HK$${result.hkdSaved.toFixed(2)}`, cw - 350, 22);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${result.utilizationPct}% · HK$${result.hkdSaved.toFixed(1)}`, cw - 18, 22);
+  ctx.textAlign = 'left';
 
-  // Sheet substrate background + 25mm subtle engineering grid
-  ctx.fillStyle = '#0f172a';
+  // Sheet substrate + 25mm architectural grid
+  ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(ox, oy, drawW, drawH);
 
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+  ctx.strokeStyle = '#EFECE6';
   ctx.lineWidth = 1;
   for (let mm = 25; mm < offcut.w; mm += 25) {
     const gx = ox + mm * scale;
@@ -1880,82 +2626,74 @@ function drawMultiNestCanvas(result) {
     ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + drawW, gy); ctx.stroke();
   }
 
-  // Ruler ticks (X top, Y left)
-  ctx.fillStyle = '#64748b';
-  ctx.strokeStyle = '#334155';
-  ctx.font = '700 10px ui-monospace, Menlo, monospace';
+  // Ruler ticks
+  ctx.fillStyle = '#78716C';
+  ctx.strokeStyle = '#D6D3CD';
+  ctx.font = '600 9.5px ui-monospace, Menlo, monospace';
   ctx.textAlign = 'center';
   for (let mm = 0; mm <= offcut.w; mm += 50) {
     const tx = ox + mm * scale;
-    ctx.beginPath(); ctx.moveTo(tx, oy - 5); ctx.lineTo(tx, oy); ctx.stroke();
-    ctx.fillText(`${mm}`, tx, oy - 9);
+    ctx.beginPath(); ctx.moveTo(tx, oy - 4); ctx.lineTo(tx, oy); ctx.stroke();
+    ctx.fillText(`${mm}`, tx, oy - 8);
   }
   ctx.textAlign = 'right';
   for (let mm = 0; mm <= offcut.h; mm += 50) {
     const ty = oy + mm * scale;
-    ctx.beginPath(); ctx.moveTo(ox - 5, ty); ctx.lineTo(ox, ty); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox - 4, ty); ctx.lineTo(ox, ty); ctx.stroke();
     ctx.fillText(`${mm}`, ox - 8, ty + 3);
   }
   ctx.textAlign = 'left';
 
-  // Subtle dashed leftover guillotine remnants
+  // Leftover guillotine remnants
   ctx.save();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.strokeStyle = 'rgba(120, 113, 108, 0.35)';
   ctx.setLineDash([4, 4]);
   ctx.lineWidth = 1;
   freeRects.forEach((fr) => {
-    const rx = ox + fr.x * scale;
-    const ry = oy + fr.y * scale;
-    const rw = fr.w * scale;
-    const rh = fr.h * scale;
+    const rx = ox + fr.x * scale, ry = oy + fr.y * scale, rw = fr.w * scale, rh = fr.h * scale;
     if (fr.w >= 25 && fr.h >= 20) {
       ctx.strokeRect(rx, ry, rw, rh);
       if (rw >= 62 && rh >= 24) {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.52)';
+        ctx.fillStyle = 'rgba(120, 113, 108, 0.65)';
         ctx.font = '600 9.5px ui-monospace, Menlo, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`Remnant ${Math.round(fr.w)}×${Math.round(fr.h)}`, rx + rw / 2, ry + rh / 2 + 3);
+        ctx.fillText(`${Math.round(fr.w)}×${Math.round(fr.h)}`, rx + rw / 2, ry + rh / 2 + 3);
       }
     }
   });
   ctx.restore();
 
-  // Packed color-coded CAD parts
-  placements.forEach((p) => {
-    const px = ox + p.x * scale;
-    const py = oy + p.y * scale;
-    const pw = p.w * scale;
-    const ph = p.h * scale;
-
+  // Packed parts in clean architectural material palette
+  placements.forEach((p, idx) => {
+    const px = ox + p.x * scale, py = oy + p.y * scale, pw = p.w * scale, ph = p.h * scale;
+    const col = DAYLIGHT_PALETTE[idx % DAYLIGHT_PALETTE.length];
     ctx.save();
-    ctx.fillStyle = p.color + '44';
+    ctx.fillStyle = col + '22';
     ctx.fillRect(px, py, pw, ph);
-    ctx.strokeStyle = p.color;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.8;
     ctx.strokeRect(px + 1, py + 1, Math.max(1, pw - 2), Math.max(1, ph - 2));
 
-    // Centered label & mm dimensions inside part rect
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#111315';
     ctx.textAlign = 'center';
-    const cx = px + pw / 2;
-    const cy = py + ph / 2;
+    const cx = px + pw / 2, cy = py + ph / 2;
     if (pw >= 52 && ph >= 32) {
-      ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
-      const shortName = p.name.length > 15 ? p.name.slice(0, 14) + '…' : p.name;
+      ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      const shortName = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name;
       ctx.fillText(shortName, cx, cy - 3);
-      ctx.font = '700 10px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillText(`${p.w}×${p.h}mm${p.rotated ? ' ↻90°' : ''}`, cx, cy + 11);
+      ctx.font = '600 9.5px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = '#57534E';
+      ctx.fillText(`${p.w}×${p.h}${p.rotated ? ' ↻90°' : ''}`, cx, cy + 11);
     } else if (pw >= 32 && ph >= 18) {
-      ctx.font = '700 9.5px ui-monospace, Menlo, monospace';
+      ctx.font = '600 9px ui-monospace, Menlo, monospace';
       ctx.fillText(`${p.w}×${p.h}`, cx, cy + 3);
     }
     ctx.restore();
   });
 
-  // Outer offcut perimeter border
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
+  // Crisp outer perimeter
+  ctx.strokeStyle = '#111315';
+  ctx.lineWidth = 1.6;
   ctx.strokeRect(ox, oy, drawW, drawH);
 }
 
@@ -1963,24 +2701,23 @@ function renderMultiNest() {
   const engine = window.MakerLensEngine;
   if (!engine) return;
 
-  const palette = engine.PART_PALETTE || ['#06b6d4', '#10b981', '#f59e0b', '#a855f7', '#3b82f6', '#f43f5e'];
-  document.getElementById('mnPartCountBadge').textContent = `${multiNestParts.length} / 6 part types`;
+  document.getElementById('mnPartCountBadge').textContent = `${multiNestParts.length} / 6`;
   document.getElementById('mnAddBtn').disabled = multiNestParts.length >= 6;
 
   document.getElementById('multiNestQueueList').innerHTML = multiNestParts.map((p, idx) => `
     <div class="mn-queue-item">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
-        <span class="mn-swatch" style="background:${palette[idx % palette.length]}"></span>
+        <span class="mn-swatch" style="background:${DAYLIGHT_PALETTE[idx % DAYLIGHT_PALETTE.length]}"></span>
         <div style="min-width:0">
           <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</strong>
-          <span style="font-size:.73rem;color:#94a3b8;font-family:ui-monospace,monospace">${p.wMm} × ${p.hMm} mm</span>
+          <span style="font-size:0.72rem;color:var(--faint);font-family:var(--font-mono)">${p.wMm} × ${p.hMm} mm</span>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
-        <button class="btn-ghost" style="padding:2px 7px" onclick="adjustMultiNestQty(${idx}, -1)" title="Decrease quantity">−</button>
-        <span style="font-family:ui-monospace,monospace;font-weight:800;color:#67e8f9;min-width:22px;text-align:center">×${p.qty}</span>
-        <button class="btn-ghost" style="padding:2px 7px" onclick="adjustMultiNestQty(${idx}, 1)" title="Increase quantity">+</button>
-        <button class="btn-danger" style="padding:2px 7px" onclick="removeMultiNestPart(${idx})" title="Remove part">✕</button>
+      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+        <button class="micro-btn" onclick="adjustMultiNestQty(${idx}, -1)">−</button>
+        <span style="font-family:var(--font-mono);font-weight:700;min-width:22px;text-align:center">×${p.qty}</span>
+        <button class="micro-btn" onclick="adjustMultiNestQty(${idx}, 1)">+</button>
+        <button class="micro-btn micro-btn-del" onclick="removeMultiNestPart(${idx})">×</button>
       </div>
     </div>
   `).join('');
@@ -2002,22 +2739,24 @@ function renderMultiNest() {
   drawMultiNestCanvas(res);
 
   document.getElementById('mnStatPacked').textContent = `${res.packedCount} / ${res.totalPartsRequested}`;
-  document.getElementById('mnStatPacked').style.color = res.allFit ? '#34d399' : '#fbbf24';
-  document.getElementById('mnStatSlot').textContent = `${res.offcut.slot} (${res.offcut.w}×${res.offcut.h}mm)`;
+  document.getElementById('mnStatPacked').style.color = res.allFit ? 'var(--emerald)' : 'var(--amber)';
+  document.getElementById('mnStatSlot').textContent = `${res.offcut.slot} (${res.offcut.w}×${res.offcut.h})`;
   document.getElementById('mnStatUtil').textContent = `${res.utilizationPct}%`;
   document.getElementById('mnUtilBar').style.width = `${Math.min(100, res.utilizationPct)}%`;
   document.getElementById('mnStatWaste').textContent = `${res.wasteSavedCm2} cm²`;
-  document.getElementById('mnStatCo2').textContent = `+${res.co2SavedKg} kgCO₂e saved`;
+  document.getElementById('mnStatCo2').textContent = `+${res.co2SavedKg} kgCO₂e`;
   document.getElementById('mnStatHkd').textContent = `HK$${res.hkdSaved.toFixed(2)}`;
   document.getElementById('mnStatVirgin').textContent = res.virginSheetSparedHkd
-    ? `Spares HK$${res.virginSheetSparedHkd} virgin sheet`
-    : 'No parts placed';
+    ? (currentLang === 'zh' ? `省 HK$${res.virginSheetSparedHkd} 原板` : `Spares HK$${res.virginSheetSparedHkd}`)
+    : '—';
 
   const unpEl = document.getElementById('mnUnplacedAlert');
   if (res.unplaced.length > 0) {
     unpEl.style.display = 'block';
-    const names = res.unplaced.map(u => `${u.name} (${u.wMm}×${u.hMm}mm)`).join(', ');
-    unpEl.innerHTML = `⚠️ <strong>${res.unplaced.length} part${res.unplaced.length > 1 ? 's' : ''} did not fit on ${res.offcut.slot}:</strong> ${names}. Switch selector to <strong>Auto-Pick Tightest Offcut</strong> or split across two Zone E1 offcuts.`;
+    const names = res.unplaced.map(u => `${u.name} (${u.wMm}×${u.hMm})`).join(', ');
+    unpEl.textContent = currentLang === 'zh'
+      ? `尚有 ${res.unplaced.length} 件未排入 ${res.offcut.slot}：${names}`
+      : `${res.unplaced.length} unplaced on ${res.offcut.slot}: ${names}`;
   } else {
     unpEl.style.display = 'none';
   }
@@ -2033,8 +2772,9 @@ function claimMultiNestOffcut() {
   renderScrap();
   syncMultiNestOffcutSelect();
   renderMultiNest();
-  document.getElementById('mnActionNotice').textContent =
-    `✅ Claimed ${slot} — packed ${lastMultiNestResult.packedCount} parts & credited HK$${lastMultiNestResult.hkdSaved.toFixed(2)} savings!`;
+  document.getElementById('mnActionNotice').textContent = currentLang === 'zh'
+    ? `已取用 ${slot}，記入減碳與省料 HK$${lastMultiNestResult.hkdSaved.toFixed(1)}`
+    : `Claimed ${slot} · credited HK$${lastMultiNestResult.hkdSaved.toFixed(1)}`;
 }
 
 // ---------------------- 5. IC Technician ROI, ESP32 Firmware & Printable QR Stickers ----------------------
@@ -2046,7 +2786,7 @@ function updateRoiModel() {
   const deflectPct = Number(document.getElementById('roiDeflect').value) / 100;
   const reusePct = Number(document.getElementById('roiReuse').value) / 100;
 
-  document.getElementById('roiStudentsVal').textContent = `${visitsWk} visits/wk`;
+  document.getElementById('roiStudentsVal').textContent = currentLang === 'zh' ? `${visitsWk} / 週` : `${visitsWk}/wk`;
   document.getElementById('roiDeflectVal').textContent = `${Math.round(deflectPct * 100)}%`;
   document.getElementById('roiReuseVal').textContent = `${Math.round(reusePct * 100)}%`;
 
@@ -2071,8 +2811,10 @@ function updateRoiModel() {
   document.getElementById('roiTechHrs').textContent = `${m.techHrsTerm.toFixed(1)} hrs`;
   document.getElementById('roiHkdYr').textContent = `HK$${m.hkdSavedYr.toLocaleString()}`;
   document.getElementById('roiCo2Yr').textContent = `${m.co2Yr} kgCO₂e`;
-  document.getElementById('roiPaybackWks').textContent = `${m.combinedPaybackWks} Weeks`;
-  document.getElementById('roiPaybackNote').textContent = `Material-only payback: ${m.materialOnlyPaybackWks} wks`;
+  document.getElementById('roiPaybackWks').textContent = currentLang === 'zh' ? `${m.combinedPaybackWks} 週` : `${m.combinedPaybackWks} Wks`;
+  document.getElementById('roiPaybackNote').textContent = currentLang === 'zh'
+    ? `純材料 ${m.materialOnlyPaybackWks} 週`
+    : `Material-only: ${m.materialOnlyPaybackWks} wks`;
 }
 
 async function fireEsp32Beacon(sendNetwork) {
@@ -2086,16 +2828,9 @@ async function fireEsp32Beacon(sendNetwork) {
     `POST ${endpoint}\nContent-Type: application/json\n\n` + JSON.stringify(reqPayload, null, 2);
 
   const simResponse = {
-    ok: true,
-    device: 'makerlens-b2',
-    zone: seg.zone,
-    drawer: seg.drawer,
-    label: seg.label,
-    ledStart: seg.leds[0],
-    ledEnd: seg.leds[1],
-    durationMs: durationSec * 1000,
-    timingMode: 'non_blocking_millis',
-    powerCapMa: 1800
+    ok: true, device: 'makerlens-b2', zone: seg.zone, drawer: seg.drawer,
+    label: seg.label, ledStart: seg.leds[0], ledEnd: seg.leds[1],
+    durationMs: durationSec * 1000, timingMode: 'non_blocking_millis', powerCapMa: 1800
   };
 
   const badge = document.getElementById('espPingBadge');
@@ -2104,18 +2839,16 @@ async function fireEsp32Beacon(sendNetwork) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 750);
       const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(reqPayload),
-        signal: ctrl.signal
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reqPayload), signal: ctrl.signal
       });
       clearTimeout(timer);
       const liveJson = await res.json();
-      badge.textContent = '🟢 Live ESP32 ACK (200 OK)';
+      badge.textContent = 'Live ESP32 ACK (200 OK)';
       document.getElementById('espResPre').textContent = JSON.stringify(liveJson, null, 2);
       return;
     } catch (_) {
-      badge.textContent = '⚡ Simulated ACK (No LAN ESP32)';
+      badge.textContent = 'Simulated ACK (Offline LAN)';
     }
   }
   document.getElementById('espResPre').textContent = JSON.stringify(simResponse, null, 2);
@@ -2133,17 +2866,14 @@ function renderBenchQrSheet() {
   const grid = document.getElementById('qrStickerGrid');
   if (!engine || !grid) return;
 
-  const zones = qrSheetMode === 'all'
-    ? engine.IC_BENCH_ZONES
-    : engine.IC_BENCH_ZONES.filter(z => z.core);
-
+  const zones = qrSheetMode === 'all' ? engine.IC_BENCH_ZONES : engine.IC_BENCH_ZONES.filter(z => z.core);
   grid.innerHTML = zones.map((z) => {
     const url = engine.buildBenchZoneUrl(z.zone);
     const svg = engine.generateBenchQrSvg(z.zone, { fg: '#000000', bg: '#ffffff' });
     return `
       <article class="qr-sticker-card">
         <div class="qr-sticker-top">
-          <span style="font-size:.72rem;font-weight:800;letter-spacing:.04em">POLYU IC · IE MAKER LAB</span>
+          <span>POLYU IC · IE MAKER LAB</span>
           <span class="qr-zone-pill">ZONE ${z.zone}</span>
         </div>
         <div class="qr-sticker-body">
@@ -2151,14 +2881,14 @@ function renderBenchQrSheet() {
           <div>
             <div class="qr-meta-title">${z.bayTitle}</div>
             <div class="qr-meta-rack">${z.rackCode}</div>
-            <div class="qr-meta-bins"><strong>Bins:</strong> ${z.materialBins}</div>
-            <div class="qr-meta-sop">📋 ${z.sopRef}</div>
+            <div class="qr-meta-bins">${z.materialBins}</div>
+            <div class="qr-meta-sop">${z.sopRef}</div>
             <div class="qr-meta-url">${url}</div>
           </div>
         </div>
         <div class="qr-sticker-foot">
-          <span>Scan for Offline SOP + Safety Gate</span>
-          <button class="btn-ghost no-print" style="padding:3px 9px;font-size:.71rem;background:#0f172a;color:#67e8f9" onclick="jumpZoneCopilot('${z.zone}')">Test Scan →</button>
+          <span>${currentLang === 'zh' ? '掃碼開啟離線安全指引' : 'Scan for Offline SOP'}</span>
+          <button class="chip-btn no-print" onclick="jumpZoneCopilot('${z.zone}')">${currentLang === 'zh' ? '測試掃碼 →' : 'Test Scan →'}</button>
         </div>
       </article>
     `;
@@ -2166,7 +2896,7 @@ function renderBenchQrSheet() {
 }
 
 function printBenchQrSheet() {
-  switchActiveTab('roi');
+  switchActiveTab('rack');
   window.print();
 }
 
@@ -2177,22 +2907,22 @@ function downloadBenchQrSheetHtml() {
 <style>
   @page { size: A4 portrait; margin: 10mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; color: #0f172a; padding: 12mm; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; color: #111315; padding: 12mm; }
   .no-print { display: none !important; }
-  .qr-sheet-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #a02337; padding-bottom: 6px; margin-bottom: 12px; }
+  .qr-sheet-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #9F1239; padding-bottom: 6px; margin-bottom: 12px; }
   .qr-sheet-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
   .qr-sticker-card { border: 1.4pt dashed #475569; border-radius: 8px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
-  .qr-sticker-top { background: #a02337; color: #fff; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .qr-zone-pill { background: #fff; color: #7f1d1d; font-weight: 900; padding: 2px 8px; border-radius: 5px; font-family: ui-monospace, monospace; }
+  .qr-sticker-top { background: #9F1239; color: #fff; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .qr-zone-pill { background: #fff; color: #9F1239; font-weight: 800; padding: 2px 8px; border-radius: 5px; font-family: ui-monospace, monospace; }
   .qr-sticker-body { display: grid; grid-template-columns: 38mm 1fr; gap: 4mm; padding: 10px; align-items: center; }
   .qr-svg-wrap { width: 38mm; height: 38mm; border: 0.5pt solid #94a3b8; padding: 2px; }
   .qr-svg-wrap svg { width: 100%; height: 100%; display: block; }
-  .qr-meta-title { font-weight: 800; font-size: 13px; }
-  .qr-meta-rack { font-size: 11px; font-weight: 700; color: #0e7490; margin-top: 2px; }
-  .qr-meta-bins { font-size: 10.5px; color: #334155; margin-top: 3px; }
-  .qr-meta-sop { font-size: 10px; color: #475569; margin-top: 3px; font-weight: 600; }
-  .qr-meta-url { font-size: 9px; color: #64748b; font-family: ui-monospace, monospace; margin-top: 4px; word-break: break-all; }
-  .qr-sticker-foot { background: #f1f5f9; border-top: 1px solid #e2e8f0; padding: 5px 10px; font-size: 10px; color: #334155; }
+  .qr-meta-title { font-weight: 700; font-size: 13px; }
+  .qr-meta-rack { font-size: 11px; font-weight: 600; color: #059669; margin-top: 2px; }
+  .qr-meta-bins { font-size: 10.5px; color: #57534E; margin-top: 3px; }
+  .qr-meta-sop { font-size: 10px; color: #78716C; margin-top: 3px; }
+  .qr-meta-url { font-size: 9px; color: #78716C; font-family: ui-monospace, monospace; margin-top: 4px; word-break: break-all; }
+  .qr-sticker-foot { background: #F6F5F1; border-top: 1px solid #E7E5DF; padding: 5px 10px; font-size: 10px; color: #57534E; }
 </style></head><body>${sheetEl.innerHTML}</body></html>`;
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
@@ -2200,32 +2930,47 @@ function downloadBenchQrSheetHtml() {
   a.download = 'polyu-ic-makerlens-bench-qr-stickers-a4.html';
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(a.href);
-    a.remove();
-  }, 200);
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
 }
 
 // ---------------------- 6. Navigation, Deep-Links & Offline PWA ----------------------
 function switchActiveTab(view) {
-  if (view !== 'scrap') stopLiveWebcam();
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.v === view));
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + view));
+  let target = view;
+  if (view === 'finder') target = 'rack';
+  if (view === 'copilot') {
+    toggleStudioDrawer(true);
+    switchDrawerPane('sop');
+    return;
+  }
+  if (view === 'roi' || view === 'tv') {
+    toggleStudioDrawer(true);
+    switchDrawerPane('roi');
+    return;
+  }
+  if (target !== 'scrap') stopLiveWebcam();
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.v === target));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + target));
 }
 
 function jumpDeepLink(view, q) {
+  if (view === 'roi' && q === 'qr') {
+    switchActiveTab('rack');
+    const el = document.getElementById('printableQrSection');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   switchActiveTab(view);
   if (view === 'finder' && q) quickFind(q);
   if (view === 'copilot' && q) runSopPreset(q);
-  if (view === 'roi' && q === 'qr') {
-    const el = document.getElementById('printableQrSection');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 }
 
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
   switchActiveTab(btn.dataset.v);
 }));
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') toggleStudioDrawer(false);
+});
 
 let deferredPwaPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -2243,7 +2988,7 @@ function installMakerLensPwa() {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(() => {
-      document.getElementById('pwaBadge').textContent = '📶 Offline SW Cached (v3.0)';
+      document.getElementById('pwaBadge').textContent = '離線緩存已就緒 (v4.0) · BOM HK$2,360';
     }).catch(() => {});
   });
 }
@@ -2257,7 +3002,7 @@ window.initMakerLensV3Modules = function initMakerLensV3Modules(engine) {
   renderBenchQrSheet();
 };
 
-// Initialize core interactive modules immediately
+// Initialize directly onto the Laser-Cutter Optical Bed Canvas
 renderTools();
 askSop();
 runSyntheticOffcutCV('acrylic_3mm', 240, 175, false);
